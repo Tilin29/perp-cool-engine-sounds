@@ -505,7 +505,15 @@ the engine's generic `audio_engine/lights-label` hook (cl_hud; the engine still 
 - `dev/siren_studio/build.js [--test]` builds `dev/siren_studio.html` (wasmoon from dev/baker, opens from disk; Chrome automation needs
   it served over http). `--test` renders every tone in Node and checks length, peak and the loop seam. The page mirrors sh_siren's rules
   for its in-game test (Shift = lights), previews the inside version and a Doppler pass-by, and writes the export in the file's layout
-  (header comment taken from the file). Saves edits in localStorage (`siren_studio_settings_v2`).
+  (header comment taken from the file). Saves edits in localStorage (`siren_studio_settings_v5`).
+  Two views (`siren_studio_mode`): Easy (the default, the user: "so easy a child could do it") = siren cards, big plain-word
+  sliders (how high / swoop size / speed / up-down balance / spin-up; soft-bright, clean-rough, thin-full, horn size, ring, one or
+  two sirens, wobble, loudness), presets, Surprise me, Hear the old one (the file's version), Undo/Redo (also Ctrl+Z/Y), when it
+  plays in game (police lightTones / cycle / honkTone), Copy for the game; Expert = the full editor. Easy stores nothing new:
+  each slider reads the tone's own fields and writes only its own (`readDesign` / `writePitch` / `SOUND_WRITERS`, between
+  DESIGNER-BEGIN/END), so the file format and the synth are unchanged; the file's 9 tones read back unchanged; glides are kept
+  under 0.6 semitones a ms (the --test limit is 0.75). The page didn't load at all before 2026-11-29: three hint strings with an
+  apostrophe in single quotes were a syntax error (since e068322).
 
 ## Car horns (separate module)
 Own loader `lua/autorun/car_horn_init.lua`, files in `lua/car_horn/`, studio in `dev/honk_studio/`: delete those three to drop it.

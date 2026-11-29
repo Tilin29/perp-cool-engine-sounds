@@ -67,18 +67,75 @@
   @keyframes blink { 50% { opacity: 0.15; } }
   kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 11px; }
   #sounding { font-weight: 600; min-width: 90px; color: var(--green); }
+
+  /* Easy and Expert: one page, two views (the header's switch) */
+  body:not(.easy) .easy-only, body.easy .expert-only { display: none !important; }
+  .modes button { font-size: 14px; padding: 6px 12px; }
+  #easy { max-width: 1180px; margin: 0 auto; padding: 16px 16px 48px; font-size: 15px; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin-bottom: 16px; }
+  .step h2 { font-size: 21px; margin: 0 0 2px; }
+  .step h3 { font-size: 16px; margin: 16px 0 6px; }
+  .step .sub { color: var(--dim); margin: 0 0 12px; font-size: 14px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .card { background: var(--panel2); border: 2px solid transparent; border-radius: 14px; padding: 10px 12px; cursor: pointer; position: relative; display: flex; flex-direction: column; gap: 6px; color: var(--accent); }
+  .card:hover { border-color: var(--line); }
+  .card.sel { border-color: var(--accent); background: #1d2a3a; }
+  .card .name { font-weight: 600; font-size: 15px; color: var(--fg); padding-right: 22px; }
+  .card svg { width: 100%; height: 40px; display: block; }
+  .card .del { position: absolute; top: 6px; right: 6px; padding: 0 6px; font-size: 13px; background: transparent; border-color: transparent; opacity: 0.6; }
+  .card .del:hover { opacity: 1; border-color: var(--red); }
+  .card .playing { position: absolute; bottom: 8px; right: 10px; font-size: 14px; }
+  .card.add { align-items: center; justify-content: center; font-size: 16px; font-weight: 600; color: var(--dim); border: 2px dashed var(--line); background: transparent; min-height: 88px; }
+  .card.add:hover { color: var(--fg); border-color: var(--accent); }
+  .bigbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 6px 0 14px; }
+  .big { font-size: 16px; padding: 10px 16px; border-radius: 12px; }
+  .big.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .big.go { background: var(--green); border-color: var(--green); color: #0b1a12; font-weight: 700; min-width: 128px; }
+  .big.go.playing { background: var(--red); border-color: var(--red); color: #fff; }
+  .nameRow { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; color: var(--dim); }
+  .nameRow input { font-size: 16px; padding: 6px 10px; border-radius: 10px; width: 240px; }
+  #easyCurve { height: 160px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 28px; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+  .knob { margin: 10px 0 14px; }
+  .knob .title { font-weight: 600; display: flex; justify-content: space-between; gap: 10px; }
+  .knob .title .detail { color: var(--dim); font-weight: 400; font-size: 13px; text-align: right; }
+  .knob .ends { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .knob .ends span { width: 104px; flex: none; color: var(--dim); font-size: 13px; }
+  .knob .ends span:last-child { text-align: right; }
+  input.kid { -webkit-appearance: none; appearance: none; background: transparent; height: 30px; flex: 1; min-width: 60px; }
+  input.kid::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, #26364a, var(--accent)); }
+  input.kid::-moz-range-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, #26364a, var(--accent)); }
+  input.kid::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -8px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); cursor: grab; }
+  input.kid::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); cursor: grab; }
+  input.kid:disabled { opacity: 0.35; }
+  .kind { display: flex; gap: 8px; margin: 4px 0 4px; }
+  .banner { background: #2a2312; border: 1px solid #5a4a20; color: var(--amber); border-radius: 10px; padding: 8px 12px; margin: 6px 0; font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border-radius: 999px; padding: 8px 14px; font-size: 14px; }
+  .chip small { color: var(--dim); margin-left: 4px; }
+  .toggles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  .toggle { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: var(--panel2); border: 2px solid transparent; text-align: left; font-size: 14px; }
+  .toggle .tick { width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px solid var(--dim); display: grid; place-items: center; font-weight: 700; }
+  .toggle.on { border-color: var(--green); background: #15302a; }
+  .toggle.on .tick { background: var(--green); border-color: var(--green); color: #0b1a12; }
+  .summary { background: #0d1014; border-radius: 10px; padding: 10px 12px; margin: 12px 0 4px; line-height: 1.7; }
 </style>
 </head>
 <body>
 <header>
   <h1>Siren Studio</h1>
-  <div class="bar">
-    <button id="play">▶ Play selected</button>
-    <button id="stop">■ Stop</button>
-    <label class="bar" style="gap:4px;color:var(--dim)">Monitor <input id="monitor" type="range" min="0" max="1" step="0.01" value="0.5" style="width:90px"></label>
+  <div class="bar modes" title="Easy: big sliders. Expert: every setting the game has">
+    <button id="modeEasy">😀 Easy</button><button id="modeExpert">🔧 Expert</button>
   </div>
   <div class="sep"></div>
-  <div class="bar" title="Plays the siren the way the game will: the light mode picks the tone, the tone key steps through the cycle">
+  <div class="bar">
+    <button id="play" class="expert-only">▶ Play selected</button>
+    <button id="stop" class="expert-only">■ Stop</button>
+    <label class="bar" style="gap:4px;color:var(--dim)">🔈 Speakers <input id="monitor" type="range" min="0" max="1" step="0.01" value="0.5" style="width:90px"></label>
+  </div>
+  <div class="sep expert-only"></div>
+  <div class="bar expert-only" title="Plays the siren the way the game will: the light mode picks the tone, the tone key steps through the cycle">
     <span style="color:var(--dim)">In-game test:</span>
     <button id="simLights">Lights: off</button><span class="lights" id="lightDots"><i></i><i></i></span>
     <button id="simTone">Tone key</button>
@@ -90,7 +147,55 @@
   <span id="status">Loading the synth…</span>
 </header>
 
-<main>
+<div id="easy" class="easy-only">
+  <div class="step">
+    <h2>1. Pick a siren</h2>
+    <p class="sub">Click one to hear it. Space bar = play / stop.</p>
+    <div class="cards" id="easyCards"></div>
+  </div>
+  <div class="step">
+    <h2>2. Make it yours</h2>
+    <p class="sub">Move the sliders while it plays. Don't like it? Press Undo.</p>
+    <div class="bigbar">
+      <button class="big go" id="easyPlay">▶ Play</button>
+      <button class="big" id="easyOriginal" title="The way this siren is in the game right now">👂 Hear the old one</button>
+      <button class="big" id="easySurprise" title="Changes everything a little bit">🎲 Surprise me</button>
+      <button class="big" id="easyUndo">↩ Undo</button>
+      <button class="big" id="easyRedo">↪ Redo</button>
+      <button class="big" id="easyPass" title="A police car with this siren drives past you">🚗 Drive past me</button>
+      <button class="big" id="easyInside" title="How the driver hears it">🪟 Inside the car</button>
+    </div>
+    <div class="nameRow">Name <input id="easyName" type="text" maxlength="32"></div>
+    <canvas id="easyCurve"></canvas>
+    <div class="cols">
+      <div>
+        <h3>How it moves</h3>
+        <div class="kind" id="easyKind"></div>
+        <div id="easyCustom"></div>
+        <div id="easyPitch"></div>
+      </div>
+      <div>
+        <h3>How it sounds</h3>
+        <div id="easySound"></div>
+      </div>
+    </div>
+    <h3>Make it sound like…</h3>
+    <div class="chips" id="easyPresets"></div>
+  </div>
+  <div class="step">
+    <h2>3. Put it in the game</h2>
+    <p class="sub">When should <b id="easyGameName"></b> play? (Police cars. Fire trucks and ambulances are set in Expert / the file.)</p>
+    <div class="toggles" id="easyGame"></div>
+    <div class="summary" id="easySummary"></div>
+    <div class="bigbar" style="margin-top:14px">
+      <button class="big go" id="easyCopy">📋 Copy for the game</button>
+      <span id="easyCopied" class="sub" style="margin:0"></span>
+    </div>
+    <p class="sub">Then paste it to Claude: it becomes <code>lua/police_siren/sh_siren_config.lua</code>. Your changes are also kept in this browser.</p>
+  </div>
+</div>
+
+<main class="expert-only">
   <div>
     <section>
       <h2>Tones <span class="bar"><button class="small" id="addTone">New</button><button class="small" id="dupTone">Duplicate</button><button class="small" id="delTone">Delete</button></span></h2>
@@ -233,7 +338,41 @@ function normalize(c) {
   }
   return c
 }
-function save() { try { localStorage.setItem(STORE, JSON.stringify(CFG)) } catch (e) { } }
+function save() {
+  try { localStorage.setItem(STORE, JSON.stringify(CFG)) } catch (e) { }
+  snapshotSoon()
+}
+
+// undo / redo: a copy of the settings after each change (changes within 0.4 s are one step)
+const undoHistory = { list: [], at: -1, timer: null }
+function snapshotNow() {
+  clearTimeout(undoHistory.timer)
+  undoHistory.timer = null
+  const state = JSON.stringify(CFG)
+  if (undoHistory.list[undoHistory.at] === state) return
+  undoHistory.list.splice(undoHistory.at + 1)
+  undoHistory.list.push(state)
+  if (undoHistory.list.length > 200) undoHistory.list.shift()
+  undoHistory.at = undoHistory.list.length - 1
+  showUndo()
+}
+function snapshotSoon() { clearTimeout(undoHistory.timer); undoHistory.timer = setTimeout(snapshotNow, 400) }
+function undo() { if (undoHistory.timer) snapshotNow(); if (undoHistory.at > 0) { undoHistory.at--; restoreHistory() } }
+function redo() { if (undoHistory.at < undoHistory.list.length - 1) { undoHistory.at++; restoreHistory() } }
+function restoreHistory() {
+  CFG = JSON.parse(undoHistory.list[undoHistory.at])
+  try { localStorage.setItem(STORE, undoHistory.list[undoHistory.at]) } catch (e) { }
+  if (!CFG.tones[SEL]) SEL = Object.keys(CFG.tones)[0]
+  if (voice && !toneOf(voice.id)) sound(null)
+  refreshAll()
+  for (const id of Object.keys(CFG.tones)) requestRender(id)
+  if (voice) requestRender(voice.id)
+}
+function showUndo() {
+  if (!$('easyUndo')) return
+  $('easyUndo').disabled = undoHistory.at <= 0 && !undoHistory.timer
+  $('easyRedo').disabled = undoHistory.at >= undoHistory.list.length - 1
+}
 
 // ---------------------------------------------------------------------------------------------
 // the Lua side
@@ -261,13 +400,21 @@ function startHost() {
 const rendered = {}   // id -> { key, data, sr, buffer }
 const asked = {}      // id -> key last sent
 let inside = false
-function renderKey(id) { return JSON.stringify([CFG.tones[id], CFG.pitch, CFG.sampleRate, inside && CFG.cabin.muffle, CFG.street]) }
+// a sound's id: a tone of the settings, or ORIGINAL + id = that tone as the file has it (Easy's "Hear the old one")
+const ORIGINAL = '~file~'
+function toneOf(id) {
+  if (!id || !CFG) return null
+  if (id.startsWith(ORIGINAL)) return (DEFAULTS && DEFAULTS.tones[id.slice(ORIGINAL.length)]) || null
+  return CFG.tones[id] || null
+}
+function renderKey(id) { return JSON.stringify([toneOf(id), CFG.pitch, CFG.sampleRate, inside && CFG.cabin.muffle, CFG.street]) }
 function requestRender(id) {
-  if (!CFG.tones[id]) return
+  const tone = toneOf(id)
+  if (!tone) return
   const key = renderKey(id)
   if ((rendered[id] && rendered[id].key === key) || asked[id] === key) return
   asked[id] = key
-  host({ type: 'render', id, key, inside, tone: CFG.tones[id], cfg: { pitch: CFG.pitch, sampleRate: CFG.sampleRate, cabin: CFG.cabin, street: CFG.street } })
+  host({ type: 'render', id, key, inside, tone, cfg: { pitch: CFG.pitch, sampleRate: CFG.sampleRate, cabin: CFG.cabin, street: CFG.street } })
 }
 let renderTimer = null
 function scheduleRender(ids) {
@@ -283,14 +430,15 @@ function onHost(m) {
     try { saved = JSON.parse(localStorage.getItem(STORE) || 'null') } catch (e) { }
     CFG = normalize(saved || clone(DEFAULTS))
     SEL = Object.keys(CFG.tones)[0] || null
-    status(saved ? 'Ready (your saved edits)' : 'Ready')
-    refreshAll()
+    status(saved ? 'Ready (your saved changes)' : 'Ready')
+    snapshotNow()
+    setMode(easyMode)
     if (SEL) requestRender(SEL)
     for (const id of Object.keys(CFG.tones)) requestRender(id)
     return
   }
   if (m.type === 'rendered') {
-    if (!CFG.tones[m.id] || renderKey(m.id) !== m.key) return
+    if (!toneOf(m.id) || renderKey(m.id) !== m.key) return
     rendered[m.id] = { key: m.key, data: m.data, sr: m.sr, buffer: null }
     if (m.id === SEL) status(`${CFG.tones[m.id].name}: ${(m.data.length / m.sr).toFixed(2)} s loop, rendered in ${m.ms} ms`)
     onRendered(m.id)
@@ -324,11 +472,12 @@ function bufferOf(id) {
   }
   return r.buffer
 }
-function levelOf(id) { const t = CFG.tones[id]; return CFG.volume * (t ? t.level : 1) * (inside ? CFG.cabin.volume : 1) }
+function levelOf(id) { const t = toneOf(id); return CFG.volume * (t ? t.level : 1) * (inside ? CFG.cabin.volume : 1) }
 
 function startVoice(id, fade, offsetShare) {
+  requestRender(id)
   const buf = bufferOf(id)
-  if (!buf) { requestRender(id); return { id, waiting: true } }
+  if (!buf) return { id, waiting: true }
   const now = ctx.currentTime
   const src = ctx.createBufferSource()
   src.buffer = buf
@@ -369,7 +518,8 @@ function retargetLevel() {
   if (voice && !voice.waiting) voice.gain.gain.setTargetAtTime(levelOf(voice.id), ctx.currentTime, 0.02)
 }
 function showSounding() {
-  $('sounding').textContent = voice ? (CFG.tones[voice.id] ? CFG.tones[voice.id].name : voice.id) + (voice.waiting ? ' (rendering)' : '') : 'silent'
+  $('sounding').textContent = voice ? (toneOf(voice.id) ? toneOf(voice.id).name : voice.id) + (voice.waiting ? ' (rendering)' : '') : 'silent'
+  easyShowPlaying()
 }
 
 // the in-game rules (lua/police_siren/sh_siren.lua)
@@ -456,6 +606,8 @@ $('inside').onchange = () => {
   inside = $('inside').checked
   retargetLevel()
   for (const id of Object.keys(CFG.tones)) requestRender(id)
+  if (voice) requestRender(voice.id)
+  if ($('easyInside')) $('easyInside').classList.toggle('on', inside)
 }
 $('monitor').oninput = () => { if (master) master.gain.value = +$('monitor').value }
 $('simLights').onclick = simLights
@@ -538,7 +690,7 @@ function onGlobalRender() { save(); updateExport(); scheduleRender(Object.keys(C
 // ---------------------------------------------------------------------------------------------
 // left: tones and the in-game settings
 // ---------------------------------------------------------------------------------------------
-function refreshAll() { buildToneList(); buildGlobals(); buildEditor(); updateExport() }
+function refreshAll() { buildToneList(); buildGlobals(); buildEditor(); updateExport(); buildEasy() }
 
 function buildToneList() {
   const list = $('toneList')
@@ -550,8 +702,10 @@ function buildToneList() {
 }
 function select(id) {
   SEL = id
+  hearOriginal = false
   buildToneList()
   buildEditor()
+  buildEasy()
   requestRender(id)
   if (mode === 'preview') { sound(null); sound(id) }
 }
@@ -574,9 +728,9 @@ $('dupTone').onclick = () => {
   CFG.tones[id] = t
   save(); select(id); buildGlobals(); updateExport()
 }
-$('delTone').onclick = () => {
-  if (!SEL || Object.keys(CFG.tones).length <= 1) return
-  const id = SEL
+$('delTone').onclick = () => { if (SEL) deleteTone(SEL) }
+function deleteTone(id) {
+  if (!CFG.tones[id] || Object.keys(CFG.tones).length <= 1) return
   delete CFG.tones[id]
   CFG.lightTones = CFG.lightTones.map((x) => (x === id ? '' : x))
   CFG.cycle = CFG.cycle.filter((x) => x !== id)
@@ -588,7 +742,7 @@ $('delTone').onclick = () => {
   }
   if (voice && voice.id === id) sound(null)
   save()
-  SEL = Object.keys(CFG.tones)[0]
+  if (SEL === id || !CFG.tones[SEL]) SEL = Object.keys(CFG.tones)[0]
   refreshAll()
 }
 
@@ -602,7 +756,7 @@ function buildGlobals() {
     field('Full volume to', CFG.distance, 'full', { min: 1, max: 100, step: 1, unit: 'm', change: onGlobal }),
     field('Down to', CFG.distance, 'volume', { min: 0.05, max: 1, step: 0.01, unit: '×', change: onGlobal }),
     field('at', CFG.distance, 'at', { min: 20, max: 600, step: 5, unit: 'm', change: onGlobal }),
-    el('p', { class: 'hint' }, 'The siren's own fade with distance, on top of the game's, so you can tell how far away it is: full volume up to the first distance, falling evenly to the given volume at the second, and on. "Drive past" plays it.'),
+    el('p', { class: 'hint' }, `The siren's own fade with distance, on top of the game's, so you can tell how far away it is: full volume up to the first distance, falling evenly to the given volume at the second, and on. "Drive past" plays it.`),
     el('h3', null, 'Sounding real'),
     field('Street echoes', CFG.street, 'level', { min: 0, max: 1, step: 0.01, change: onGlobalRender }),
     field('Street size', CFG.street, 'size', { min: 0.3, max: 3, step: 0.05, unit: '×', change: onGlobalRender }),
@@ -629,14 +783,14 @@ function buildGlobals() {
     el('h3', null, 'Tone key cycle (in order, then off)'),
     buildCycle(),
     toneSelect('Honk key plays', () => CFG.honkTone, (v) => { CFG.honkTone = v }, true),
-    el('p', { class: 'hint' }, 'While the siren sounds, the car horn's key (Alt) plays this instead of the horn, and letting go returns to the siren tone. Lights alone: the horn honks. Fire and medical cars have their own in the file (schemes).'),
+    el('p', { class: 'hint' }, `While the siren sounds, the car horn's key (Alt) plays this instead of the horn, and letting go returns to the siren tone. Lights alone: the horn honks. Fire and medical cars have their own in the file (schemes).`),
     el('h3', null, 'Inside the car (driver and passengers)'),
     field('Volume inside', CFG.cabin, 'volume', { min: 0, max: 1, step: 0.01, unit: '×', change: onGlobal }),
     field('Muffled above', CFG.cabin, 'muffle', { min: 300, max: 8000, step: 10, log: true, unit: 'Hz', change: onGlobalRender }),
     el('p', { class: 'hint' }, 'The car body between you and the speaker. Tick "Inside the car" at the top to hear it.'),
     el('h3', null, 'Key (players can rebind)'),
     keyField('Tone key', 'tone'),
-    el('p', { class: 'hint' }, 'A key name as the game knows it: q, j, f2, kp_enter, lalt/ralt (alt = left)… Here on the page: Shift = lights (as in game), the tone key, and hold Alt (the car horn's key) for the honk tone.'),
+    el('p', { class: 'hint' }, `A key name as the game knows it: q, j, f2, kp_enter, lalt/ralt (alt = left)… Here on the page: Shift = lights (as in game), the tone key, and hold Alt (the car horn's key) for the honk tone.`),
   )
 }
 // sound level per car model (cars whose engine carries further get a louder siren)
@@ -1062,6 +1216,490 @@ $('loadJson').onclick = () => {
     status('Loaded')
   } catch (e) { status('Not valid JSON: ' + e.message, 'err') }
 }
+
+// =============================================================================================
+// Easy view: big sliders in plain words. Nothing new is stored: every slider reads the tone's own
+// fields (pattern, harmonics, speaker, voice2, vibrato, level) and writes only the ones it is about,
+// so the file's format and the game's synth stay as they are, and Expert shows the same tone.
+// =============================================================================================
+// DESIGNER-BEGIN (plain functions, also run by a Node check)
+// how fast the pitch may move, in semitones a millisecond (build.js --test fails a tone over 0.75: heard as a cut)
+const PITCH_SPEED_LIMIT = 0.6
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi)
+const semitonesBetween = (low, high) => 12 * Math.log2(high / low)
+const round4 = (v) => +(+v).toFixed(4)
+
+// the tone as the Easy sliders see it
+function readDesign(t) {
+  const pattern = t.pattern, design = {}
+  design.cycle = Math.max(pattern.reduce((s, p) => s + (p.glide || 0) + (p.hold || 0), 0), 0.05)
+  const pitches = pattern.map((p) => p.f)
+  design.low = Math.min(...pitches)
+  design.high = Math.max(...pitches)
+  if (!(design.high > design.low * 1.001)) design.high = design.low * Math.pow(2, 1 / 12)
+  Object.assign(design, { kind: 'custom', riseShare: 0.35, spin: 0.5, topHold: 0, bottomHold: 0, fallCurve: 1, glide: 0.01 })
+  if (pattern.length === 2 && pattern[0].f !== pattern[1].f) {
+    const high = pattern[0].f > pattern[1].f ? pattern[0] : pattern[1], low = high === pattern[0] ? pattern[1] : pattern[0]
+    if (high.glide <= 0.03 && low.glide <= 0.03 && high.hold + low.hold > 0) {
+      design.kind = 'steps'
+      design.riseShare = high.hold / (high.hold + low.hold)
+      design.glide = (high.glide + low.glide) / 2
+    } else if (high.glide + low.glide > 0) {
+      design.kind = 'sweep'
+      design.riseShare = high.glide / (high.glide + low.glide)
+      design.spin = clamp((1 - (high.curve || 1)) / 0.85, 0, 1)
+      design.topHold = high.hold / design.cycle
+      design.bottomHold = low.hold / design.cycle
+      design.fallCurve = Math.max(low.curve || 1, 1)
+    }
+  }
+  // brightness: how slowly the odd harmonics fall off (n ^ -power), evenMix: the even ones beside them
+  const harmonics = t.harmonics || [1], powers = []
+  for (const n of [3, 5, 7, 9]) { const v = harmonics[n - 1] || 0; if (v > 0.004) powers.push(-Math.log(v) / Math.log(n)) }
+  const power = powers.length ? powers.reduce((a, b) => a + b) / powers.length : 3.2
+  design.brightness = clamp((3.2 - power) / 2.2, 0, 1)
+  const evens = []
+  for (const n of [2, 4, 6]) { const ref = Math.pow(n, -power); if (ref > 0.004) evens.push((harmonics[n - 1] || 0) / ref) }
+  design.evenMix = evens.length ? clamp(evens.reduce((a, b) => a + b) / evens.length, 0, 1) : 0.3
+  const speaker = t.speaker || {}
+  design.grit = clamp(Math.pow((speaker.drive || 0) / 4, 2 / 3), 0, 1)
+  design.body = clamp(Math.log((speaker.highpass || 800) / 800) / Math.log(150 / 800), 0, 1)
+  design.ring = clamp((speaker.resonanceGain || 0) / 10, 0, 1)
+  design.size = clamp(Math.log((speaker.resonance || 1000) / 2500) / Math.log(600 / 2500), 0, 1)
+  const voice2 = t.voice2 || {}
+  design.widthCustom = !!voice2.on && (Math.abs(voice2.semitones || 0) > 0.01 || (voice2.offset || 0) > 0.001)
+  design.width = voice2.on && !design.widthCustom ? clamp(((voice2.cents || 0) - 4) / 14, 0.02, 1) : 0
+  const vibrato = t.vibrato || {}
+  design.wobble = vibrato.rate > 0 ? clamp((vibrato.depth || 0) / 30, 0, 1) : 0
+  design.level = t.level
+  return design
+}
+
+// the pitch pattern from the design, kept under PITCH_SPEED_LIMIT (a glide too quick for its size gets longer)
+function writePitch(t, design) {
+  const size = semitonesBetween(design.low, design.high)
+  const secondsFor = (slope) => size * slope / (PITCH_SPEED_LIMIT * 1000)
+  if (design.kind === 'steps') {
+    const glide = Math.max(design.glide || 0.01, secondsFor(1))
+    const holds = Math.max(design.cycle - 2 * glide, 0.04)
+    t.pattern = [
+      { f: +design.high.toFixed(2), glide: round4(glide), hold: round4(holds * design.riseShare), curve: 1 },
+      { f: +design.low.toFixed(2), glide: round4(glide), hold: round4(holds * (1 - design.riseShare)), curve: 1 },
+    ]
+  } else {
+    const topHold = design.cycle * (design.topHold || 0), bottomHold = design.cycle * (design.bottomHold || 0)
+    const moving = Math.max(design.cycle - topHold - bottomHold, 0.02)
+    let rise = moving * design.riseShare, fall = moving - rise
+    // the rise eases out (fast at first: its start is the steepest), the fall eases in (steepest at its end)
+    let curve = 1 - 0.85 * design.spin
+    if (secondsFor(1 / curve) > rise) curve = Math.min(1, Math.max(curve, secondsFor(1) / rise))
+    rise = Math.max(rise, secondsFor(1 / curve))
+    const fallCurve = Math.max(design.fallCurve || 1, 1)
+    fall = Math.max(fall, secondsFor(fallCurve))
+    t.pattern = [
+      { f: +design.high.toFixed(2), glide: round4(rise), hold: round4(topHold), curve: round4(curve) },
+      { f: +design.low.toFixed(2), glide: round4(fall), hold: round4(bottomHold), curve: fallCurve },
+    ]
+  }
+  t.logGlide = true
+}
+
+// each sound slider writes only its own fields
+const SOUND_WRITERS = {
+  brightness(t, d) {
+    const power = 3.2 - 2.2 * d.brightness, harmonics = [1]
+    for (let n = 2; n <= 16; n++) {
+      const v = Math.pow(n, -power) * (n % 2 ? 1 : d.evenMix)
+      harmonics.push(v < 0.0005 ? 0 : round4(v))
+    }
+    t.harmonics = harmonics
+    t.speaker.lowpass = Math.round(3500 * Math.pow(5, d.brightness))
+  },
+  grit(t, d) { t.speaker.drive = +(4 * Math.pow(d.grit, 1.5)).toFixed(3) },
+  body(t, d) { t.speaker.highpass = Math.round(800 * Math.pow(150 / 800, d.body)) },
+  ring(t, d) { t.speaker.resonanceGain = +(10 * d.ring).toFixed(1); if (!(t.speaker.resonanceQ > 0)) t.speaker.resonanceQ = 1.2 },
+  size(t, d) { t.speaker.resonance = Math.round(2500 * Math.pow(600 / 2500, d.size)) },
+  width(t, d) {
+    if (d.widthCustom) return
+    t.voice2 = d.width < 0.03 ? Object.assign(t.voice2, { on: false })
+      : { on: true, semitones: 0, cents: +(4 + 14 * d.width).toFixed(1), level: 0.7, offset: 0 }
+  },
+  wobble(t, d) { t.vibrato = d.wobble < 0.02 ? { rate: 0, depth: 0 } : { rate: 5.5, depth: Math.round(30 * d.wobble) } },
+  level(t, d) { t.level = +d.level.toFixed(2) },
+}
+function applyDesign(t, design) {
+  writePitch(t, design)
+  for (const write of Object.values(SOUND_WRITERS)) write(t, design)
+}
+
+// the most the pitch moves in a millisecond anywhere in the loop (the seam too)
+function pitchLeap(t) {
+  const { segs, T } = segments(t)
+  let worst = 0, previous = freqAt(segs, T - 0.001, t.logGlide)
+  for (let ms = 0; ms < T * 1000; ms++) {
+    const f = freqAt(segs, ms / 1000, t.logGlide)
+    worst = Math.max(worst, Math.abs(12 * Math.log2(f / previous)))
+    previous = f
+  }
+  return worst
+}
+
+const CLEAN_SOUND = { brightness: 0.38, evenMix: 0.4, grit: 0, body: 0.58, ring: 0, size: 0.64, width: 0, wobble: 0 }
+const PRESETS = [
+  { icon: '🚓', name: 'Wail', tip: 'slow up and down', design: { kind: 'sweep', low: 613, high: 1190, cycle: 4.7, riseShare: 0.323, spin: 0.88, topHold: 0.0106, bottomHold: 0, ...CLEAN_SOUND } },
+  { icon: '🐕', name: 'Yelp', tip: 'quick up and down', design: { kind: 'sweep', low: 613, high: 1190, cycle: 0.33, riseShare: 0.455, spin: 0.59, topHold: 0, bottomHold: 0, ...CLEAN_SOUND } },
+  { icon: '⚡', name: 'Phaser', tip: 'super quick', design: { kind: 'sweep', low: 613, high: 1190, cycle: 0.1, riseShare: 0.45, spin: 0.47, topHold: 0, bottomHold: 0, ...CLEAN_SOUND } },
+  { icon: '📣', name: 'Piercer', tip: 'zips up, drops', design: { kind: 'sweep', low: 700, high: 1500, cycle: 0.16, riseShare: 0.85, spin: 0.2, topHold: 0, bottomHold: 0, ...CLEAN_SOUND, brightness: 0.55, grit: 0.15 } },
+  { icon: '🎵', name: 'Hi-lo', tip: 'two notes', design: { kind: 'steps', low: 770, high: 960, cycle: 0.92, riseShare: 0.5, glide: 0.01, ...CLEAN_SOUND } },
+  { icon: '🇪🇺', name: 'Nee-naw', tip: 'European two-tone', design: { kind: 'steps', low: 440, high: 587, cycle: 2.6, riseShare: 0.5, glide: 0.02, ...CLEAN_SOUND, brightness: 0.75, evenMix: 0.5, grit: 0.35, body: 0.7, ring: 0.5, size: 0.35 } },
+  { icon: '🚒', name: 'Fire engine', tip: 'lower and rougher', design: { kind: 'sweep', low: 560, high: 900, cycle: 4.5, riseShare: 0.41, spin: 0.7, topHold: 0.022, bottomHold: 0, ...CLEAN_SOUND, brightness: 0.55, evenMix: 0.35, grit: 0.33, ring: 0.3, size: 0.45 } },
+  { icon: '🚑', name: 'Ambulance', tip: 'higher and brighter', design: { kind: 'sweep', low: 720, high: 1480, cycle: 3.35, riseShare: 0.33, spin: 0.76, topHold: 0.015, bottomHold: 0, ...CLEAN_SOUND, brightness: 0.45 } },
+]
+// DESIGNER-END
+
+const isSteps = (d) => d.kind === 'steps'
+const EASY_PITCH = [
+  { key: 'centre', title: 'How high', left: '🐻 Low', right: 'High 🐭', min: 300, max: 2000, log: true,
+    get: (d) => Math.sqrt(d.low * d.high),
+    set: (d, v) => { const r = Math.sqrt(d.high / d.low); d.low = v / r; d.high = v * r },
+    detail: (d) => `${noteName(d.low).split(' ')[0]} to ${noteName(d.high).split(' ')[0]} (${Math.round(d.low)}–${Math.round(d.high)} Hz)` },
+  { key: 'range', title: (d) => (isSteps(d) ? 'How far apart the two notes are' : 'How big the swoop is'), left: 'Small', right: 'Big', min: 1, max: 24,
+    get: (d) => semitonesBetween(d.low, d.high),
+    set: (d, v) => { const c = Math.sqrt(d.low * d.high), r = Math.pow(2, v / 24); d.low = c / r; d.high = c * r },
+    detail: (d) => `${semitonesBetween(d.low, d.high).toFixed(1)} piano keys` },
+  { key: 'speed', title: 'How fast', left: '🐢 Slow', right: 'Fast 🐇', min: 6, max: 900, log: true,
+    get: (d) => 60 / d.cycle, set: (d, v) => { d.cycle = 60 / v },
+    detail: (d) => `${Math.round(60 / d.cycle)} times a minute (once every ${d.cycle < 1 ? d.cycle.toFixed(2) : d.cycle.toFixed(1)} s)` },
+  { key: 'balance', title: (d) => (isSteps(d) ? 'Which note is longer' : 'Up and down'), left: (d) => (isSteps(d) ? 'Low note' : 'Quick up'), right: (d) => (isSteps(d) ? 'High note' : 'Quick down'),
+    min: 0.1, max: 0.9, get: (d) => d.riseShare, set: (d, v) => { d.riseShare = v },
+    detail: (d) => (isSteps(d) ? `high note ${Math.round(d.riseShare * 100)}% of the time` : `going up ${Math.round(d.riseShare * 100)}% of the time`) },
+  { key: 'spin', title: 'How it starts going up', left: 'Smooth', right: 'Zoom! 🏎️', min: 0, max: 1, show: (d) => !isSteps(d),
+    get: (d) => d.spin, set: (d, v) => { d.spin = v }, detail: (d) => (d.spin > 0.6 ? 'like a motor spinning up' : d.spin < 0.25 ? 'even' : '') },
+]
+const EASY_SOUND = [
+  { key: 'brightness', title: 'Soft or bright', left: '🧸 Soft', right: 'Bright ✨' },
+  { key: 'grit', title: 'Clean or rough', left: '💧 Clean', right: 'Rough 🪨' },
+  { key: 'body', title: 'Thin or full', left: '📻 Thin', right: 'Full 🔊' },
+  { key: 'size', title: 'Horn size', left: 'Small', right: 'Big' },
+  { key: 'ring', title: 'Horn ring', left: 'Plain', right: 'Ringing 🔔' },
+  { key: 'width', title: 'One siren or two', left: '🔈 One', right: 'Two 🔈🔈', disabled: (d) => d.widthCustom,
+    detail: (d) => (d.widthCustom ? 'the second voice is set in Expert' : '') },
+  { key: 'wobble', title: 'Steady or wobbly', left: 'Steady', right: 'Wobbly 〰️' },
+  { key: 'level', title: 'How loud (next to the other sirens)', left: '🤫 Quiet', right: 'Loud 📢' },
+].map((s) => Object.assign({ min: 0, max: 1, get: (d) => d[s.key], set: (d, v) => { d[s.key] = v } }, s))
+
+let hearOriginal = false, easyKnobs = null, easyFocus = null
+// the view: Easy is where the page starts, unless Expert was picked last time
+const MODE_STORE = 'siren_studio_mode'
+let easyMode = true
+try { easyMode = localStorage.getItem(MODE_STORE) !== 'expert' } catch (e) { }
+
+function kidSlider(spec, group) {
+  const toSlider = (v) => (spec.log ? Math.log(v / spec.min) / Math.log(spec.max / spec.min) : (v - spec.min) / (spec.max - spec.min)) * 1000
+  const fromSlider = (s) => (spec.log ? spec.min * Math.pow(spec.max / spec.min, s / 1000) : spec.min + (spec.max - spec.min) * s / 1000)
+  const input = el('input', { type: 'range', class: 'kid', min: 0, max: 1000, step: 1 })
+  const title = el('span'), detail = el('span', { class: 'detail' }), left = el('span'), right = el('span')
+  const box = el('div', { class: 'knob' }, el('div', { class: 'title' }, title, detail), el('div', { class: 'ends' }, left, input, right))
+  const pick = (x, d) => (typeof x === 'function' ? x(d) : x)
+  input.oninput = () => { easyFocus = input; easySet(spec, group, fromSlider(+input.value)) }
+  input.onchange = () => { easyFocus = null }
+  return {
+    box,
+    refresh(d) {
+      title.textContent = pick(spec.title, d)
+      left.textContent = pick(spec.left, d)
+      right.textContent = pick(spec.right, d)
+      detail.textContent = spec.detail ? spec.detail(d) : ''
+      if (easyFocus !== input) input.value = toSlider(clamp(spec.get(d), spec.min, spec.max))
+      box.style.display = spec.show && !spec.show(d) ? 'none' : ''
+      input.disabled = !!(spec.disabled && spec.disabled(d))
+    },
+  }
+}
+
+function easySet(spec, group, value) {
+  const t = CFG.tones[SEL]
+  if (!t) return
+  const design = readDesign(t)
+  spec.set(design, value)
+  if (group === 'pitch') {
+    if (design.kind === 'custom') design.kind = 'sweep'
+    writePitch(t, design)
+  } else {
+    SOUND_WRITERS[spec.key](t, design)
+  }
+  easyEdited()
+}
+function easyEdited() {
+  if (hearOriginal) { hearOriginal = false; if (voice) sound(SEL) }
+  save()
+  updateExport()
+  retargetLevel()
+  scheduleRender([SEL])
+  refreshEasy()
+}
+
+function sparkSvg(t) {
+  const { segs, T } = segments(t), fLow = 250, fHigh = 3000, N = 160
+  let d = ''
+  for (let k = 0; k <= N; k++) {
+    const time = (k / N) * 2 * T
+    const f = freqAt(segs, time % T, t.logGlide) * CFG.pitch
+    const y = 38 - clamp(Math.log(f / fLow) / Math.log(fHigh / fLow), 0, 1) * 36
+    d += (k ? 'L' : 'M') + ((k / N) * 140).toFixed(1) + ' ' + y.toFixed(1)
+  }
+  return `<svg viewBox="0 0 140 40" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`
+}
+
+function buildEasyCards() {
+  const box = $('easyCards')
+  box.replaceChildren()
+  const many = Object.keys(CFG.tones).length > 1
+  for (const [id, t] of Object.entries(CFG.tones)) {
+    const playing = voice && (voice.id === id || voice.id === ORIGINAL + id)
+    const card = el('div', { class: 'card' + (id === SEL ? ' sel' : ''), title: 'Click to hear it', onclick: () => {
+      if (SEL !== id) select(id)
+      hearOriginal = false
+      mode = 'preview'
+      sound(id)
+    } }, el('span', { class: 'name' }, t.name))
+    const art = el('span')
+    art.innerHTML = sparkSvg(t)
+    card.append(art)
+    if (playing) card.append(el('span', { class: 'playing' }, '🔊'))
+    if (many) card.append(el('button', { class: 'del', title: 'Throw it away (Undo brings it back)', textContent: '🗑', onclick: (e) => { e.stopPropagation(); deleteTone(id) } }))
+    box.append(card)
+  }
+  box.append(el('div', { class: 'card add', title: 'A new siren to play with', onclick: () => {
+    const id = uniqueId('my_siren')
+    const t = fill({ name: 'My siren' }, TONE_SHAPE)
+    applyDesign(t, Object.assign(readDesign(t), PRESETS[0].design, { level: 1 }))
+    CFG.tones[id] = t
+    save()
+    select(id)
+    mode = 'preview'
+    sound(id)
+  } }, '＋ New siren'))
+}
+
+const GAME_SLOTS = [
+  { icon: '🚨', text: 'Starts when the lights go fully on (CODE 3)', on: (id) => CFG.lightTones[1] === id, flip: (id, on) => { CFG.lightTones[1] = on ? id : '' } },
+  { icon: '🔵', text: 'Starts when the lights go on quietly (CODE 2)', on: (id) => CFG.lightTones[0] === id, flip: (id, on) => { CFG.lightTones[0] = on ? id : '' } },
+  { icon: '🔁', text: () => `In the list the ${CFG.keys.tone.toUpperCase()} key steps through`, on: (id) => CFG.cycle.includes(id),
+    flip: (id, on) => { CFG.cycle = on ? [...CFG.cycle.filter((x) => x !== id), id] : CFG.cycle.filter((x) => x !== id) } },
+  { icon: '📯', text: 'Plays while you hold the horn (Alt) with the siren on', on: (id) => CFG.honkTone === id, flip: (id, on) => { CFG.honkTone = on ? id : '' } },
+]
+function buildEasyGame() {
+  const id = SEL
+  $('easyGameName').textContent = CFG.tones[id] ? CFG.tones[id].name : ''
+  $('easyGame').replaceChildren(...GAME_SLOTS.map((slot) => {
+    const on = slot.on(id)
+    return el('button', { class: 'toggle' + (on ? ' on' : ''), onclick: () => { slot.flip(id, !on); save(); updateExport(); buildGlobals(); buildEasyGame() } },
+      el('span', { class: 'tick' }, on ? '✓' : ''), el('span', null, slot.icon + ' ' + (typeof slot.text === 'function' ? slot.text() : slot.text)))
+  }))
+  const name = (x) => (x && CFG.tones[x] ? CFG.tones[x].name : 'nothing')
+  const cycle = CFG.cycle.filter((x) => CFG.tones[x])
+  $('easySummary').innerHTML = ''
+  $('easySummary').append(
+    el('div', null, '🚨 Lights fully on → ', el('b', null, name(CFG.lightTones[1]))),
+    el('div', null, '🔵 Lights on quietly → ', el('b', null, name(CFG.lightTones[0]))),
+    el('div', null, `🔁 ${CFG.keys.tone.toUpperCase()} key → `, el('b', null, cycle.length ? cycle.map(name).join(' → ') + ' → off' : 'does nothing')),
+    el('div', null, '📯 Horn with the siren on → ', el('b', null, CFG.honkTone && CFG.tones[CFG.honkTone] ? name(CFG.honkTone) : 'the normal horn')),
+  )
+}
+
+function buildEasy() {
+  if (!CFG || !$('easy')) return
+  if (!easyKnobs) {
+    easyKnobs = [...EASY_PITCH.map((s) => kidSlider(s, 'pitch')), ...EASY_SOUND.map((s) => kidSlider(s, 'sound'))]
+    $('easyPitch').replaceChildren(...easyKnobs.slice(0, EASY_PITCH.length).map((k) => k.box))
+    $('easySound').replaceChildren(...easyKnobs.slice(EASY_PITCH.length).map((k) => k.box))
+    $('easyPresets').replaceChildren(...PRESETS.map((p) => el('button', { class: 'chip', title: 'Makes the picked siren sound like this (Undo brings yours back)', onclick: () => {
+      const t = CFG.tones[SEL]
+      if (!t) return
+      applyDesign(t, Object.assign(readDesign(t), p.design))
+      easyEdited()
+      if (!voice) { mode = 'preview'; sound(SEL) }
+    } }, p.icon + ' ' + p.name, el('small', null, p.tip))))
+  }
+  refreshEasy()
+}
+function refreshEasy() {
+  if (!easyKnobs || !CFG || !CFG.tones[SEL]) return
+  const t = CFG.tones[SEL], design = readDesign(t)
+  for (const knob of easyKnobs) knob.refresh(design)
+  const kinds = [['sweep', '〰️ Swoop'], ['steps', '🎵 Two notes']]
+  $('easyKind').replaceChildren(...kinds.map(([kind, label]) => el('button', { class: 'big' + (design.kind === kind ? ' on' : ''), textContent: label, onclick: () => {
+    const d = readDesign(CFG.tones[SEL])
+    if (d.kind === kind) return
+    Object.assign(d, kind === 'steps' ? { kind, riseShare: 0.5, glide: 0.01 } : { kind, riseShare: 0.4, spin: 0.5, topHold: 0, bottomHold: 0 })
+    writePitch(CFG.tones[SEL], d)
+    easyEdited()
+  } })))
+  const notes = []
+  if (design.kind === 'custom') notes.push('This siren has a special tune made in Expert. Moving a slider under here turns it into a simple one (Undo brings it back).')
+  if (pitchLeap(t) > 0.75) notes.push('⚠️ The pitch jumps somewhere: in game you would hear a click. Make it a bit slower or smaller.')
+  $('easyCustom').replaceChildren(...notes.map((n) => el('div', { class: 'banner' }, n)))
+  if (document.activeElement !== $('easyName')) $('easyName').value = t.name
+  const original = DEFAULTS && DEFAULTS.tones[SEL]
+  $('easyOriginal').disabled = !original || JSON.stringify(original) === JSON.stringify(t)
+  $('easyOriginal').title = original ? (JSON.stringify(original) === JSON.stringify(t) ? 'It is still the same as in the game' : 'The way this siren is in the game right now') : 'A new siren: the game has no old one'
+  if ($('easyOriginal').disabled) hearOriginal = false
+  $('easyOriginal').classList.toggle('on', hearOriginal)
+  $('easyOriginal').textContent = hearOriginal ? '👂 Back to mine' : '👂 Hear the old one'
+  $('easyInside').classList.toggle('on', inside)
+  buildEasyCards()
+  buildEasyGame()
+  showUndo()
+  drawEasyCurve()
+}
+function easyShowPlaying() {
+  if (!$('easyPlay')) return
+  $('easyPlay').textContent = voice ? '■ Stop' : '▶ Play'
+  $('easyPlay').classList.toggle('playing', !!voice)
+  if (easyKnobs) buildEasyCards()
+}
+
+// the siren's tune, two rounds of it, with where it is playing now
+function drawEasyCurve() {
+  const canvas = $('easyCurve')
+  if (!canvas || !easyMode || !CFG || !CFG.tones[SEL] || !canvas.clientWidth) return
+  const t = hearOriginal && DEFAULTS.tones[SEL] ? DEFAULTS.tones[SEL] : CFG.tones[SEL]
+  const dpr = window.devicePixelRatio || 1
+  canvas.width = canvas.clientWidth * dpr
+  canvas.height = canvas.clientHeight * dpr
+  const c = canvas.getContext('2d')
+  c.setTransform(dpr, 0, 0, dpr, 0, 0)
+  const w = canvas.clientWidth, h = canvas.clientHeight, L = 54, R = 10, top = 22, bottom = 10
+  const fLow = 250, fHigh = 3000
+  const y = (f) => top + (1 - clamp(Math.log(f / fLow) / Math.log(fHigh / fLow), 0, 1)) * (h - top - bottom)
+  const { segs, T } = segments(t)
+  const x = (time) => L + (time / (2 * T)) * (w - L - R)
+  c.clearRect(0, 0, w, h)
+  c.font = '12px system-ui'
+  c.fillStyle = '#8d99a6'
+  c.strokeStyle = '#232b35'
+  for (const [f, label] of [[400, 'low'], [1000, 'middle'], [2400, 'high']]) {
+    c.beginPath(); c.moveTo(L, y(f)); c.lineTo(w - R, y(f)); c.stroke()
+    c.fillText(label, 8, y(f) + 4)
+  }
+  c.fillText(`one round: ${T < 1 ? T.toFixed(2) : T.toFixed(1)} s`, L, 15)
+  c.fillText('then it repeats ↺', x(T) + 6, 15)
+  c.setLineDash([4, 4]); c.beginPath(); c.moveTo(x(T), top); c.lineTo(x(T), h - bottom); c.stroke(); c.setLineDash([])
+  const N = 700
+  c.beginPath()
+  for (let k = 0; k <= N; k++) {
+    const time = (k / N) * 2 * T
+    const px = x(time), py = y(freqAt(segs, time % T, t.logGlide) * CFG.pitch)
+    k ? c.lineTo(px, py) : c.moveTo(px, py)
+  }
+  const fillPath = new Path2D()
+  fillPath.moveTo(L, h - bottom)
+  for (let k = 0; k <= N; k++) {
+    const time = (k / N) * 2 * T
+    fillPath.lineTo(x(time), y(freqAt(segs, time % T, t.logGlide) * CFG.pitch))
+  }
+  fillPath.lineTo(w - R, h - bottom)
+  fillPath.closePath()
+  const gradient = c.createLinearGradient(0, top, 0, h)
+  gradient.addColorStop(0, hearOriginal ? 'rgba(255,176,58,0.35)' : 'rgba(78,161,255,0.35)')
+  gradient.addColorStop(1, 'rgba(78,161,255,0)')
+  c.fillStyle = gradient
+  c.fill(fillPath)
+  c.strokeStyle = hearOriginal ? '#ffb03a' : '#4ea1ff'
+  c.lineWidth = 3
+  c.lineJoin = 'round'
+  c.stroke()
+  if (voice && !voice.waiting && ctx && (voice.id === SEL || voice.id === ORIGINAL + SEL)) {
+    const share = (((ctx.currentTime - voice.start) % voice.dur) + voice.dur) % voice.dur / voice.dur
+    c.strokeStyle = '#4cd18a'
+    c.lineWidth = 2
+    for (const at of [share * T, share * T + T]) { c.beginPath(); c.moveTo(x(at), top); c.lineTo(x(at), h - bottom); c.stroke() }
+  }
+}
+;(function easyTick() { if (easyMode && voice) drawEasyCurve(); requestAnimationFrame(easyTick) })()
+window.addEventListener('resize', () => drawEasyCurve())
+
+// the view switch: Easy is where the page starts, unless Expert was picked last time
+function setMode(easy) {
+  easyMode = easy
+  try { localStorage.setItem(MODE_STORE, easy ? 'easy' : 'expert') } catch (e) { }
+  document.body.classList.toggle('easy', easy)
+  $('modeEasy').classList.toggle('on', easy)
+  $('modeExpert').classList.toggle('on', !easy)
+  if (CFG) refreshAll()
+}
+document.body.classList.toggle('easy', easyMode)
+$('modeEasy').classList.toggle('on', easyMode)
+$('modeExpert').classList.toggle('on', !easyMode)
+$('modeEasy').onclick = () => setMode(true)
+$('modeExpert').onclick = () => setMode(false)
+
+function easyPlayToggle() {
+  if (!CFG) return
+  if (voice) { hearOriginal = false; $('stop').onclick() } else { mode = 'preview'; sound(hearOriginal ? ORIGINAL + SEL : SEL) }
+  refreshEasy()
+}
+$('easyPlay').onclick = easyPlayToggle
+$('easyOriginal').onclick = () => {
+  hearOriginal = !hearOriginal
+  mode = 'preview'
+  sound(hearOriginal ? ORIGINAL + SEL : SEL)
+  refreshEasy()
+}
+$('easySurprise').onclick = () => {
+  const t = CFG.tones[SEL]
+  if (!t) return
+  const d = readDesign(t), wiggle = (v, by, lo, hi) => clamp(v + (Math.random() * 2 - 1) * by, lo, hi)
+  if (d.kind === 'custom') d.kind = 'sweep'
+  const centre = Math.sqrt(d.low * d.high) * Math.pow(2, wiggle(0, 3, -3, 3) / 12)
+  const range = Math.pow(2, wiggle(semitonesBetween(d.low, d.high), 3, 3, 18) / 24)
+  d.low = clamp(centre / range, 250, 2200)
+  d.high = clamp(centre * range, d.low * 1.12, 2600)
+  d.cycle = clamp(d.cycle * Math.pow(2, wiggle(0, 0.5, -0.5, 0.5)), 0.07, 10)
+  d.riseShare = wiggle(d.riseShare, 0.1, 0.1, 0.9)
+  d.spin = wiggle(d.spin, 0.2, 0, 1)
+  for (const k of ['brightness', 'grit', 'body', 'ring', 'size']) d[k] = wiggle(d[k], 0.15, 0, 1)
+  d.width = wiggle(d.width, 0.1, 0, 0.6)
+  d.wobble = wiggle(d.wobble, 0.08, 0, 0.4)
+  applyDesign(t, d)
+  easyEdited()
+  if (!voice) { mode = 'preview'; sound(SEL) }
+}
+$('easyUndo').onclick = undo
+$('easyRedo').onclick = redo
+$('easyPass').onclick = () => {
+  if (!CFG) return
+  if (!voice) { mode = 'preview'; sound(SEL) }
+  $('passBy').onclick()
+}
+$('easyInside').onclick = () => { $('inside').checked = !$('inside').checked; $('inside').onchange() }
+$('easyName').oninput = () => {
+  const t = CFG.tones[SEL]
+  if (!t) return
+  t.name = $('easyName').value || 'Siren'
+  save(); updateExport(); buildToneList(); buildGlobals(); buildEasyCards(); buildEasyGame()
+}
+$('easyCopy').onclick = async () => {
+  await copy(exportLua(), 'Settings file')
+  $('easyCopied').textContent = '✅ Copied! Now paste it to Claude.'
+  setTimeout(() => { $('easyCopied').textContent = '' }, 6000)
+}
+// Ctrl+Z / Ctrl+Y everywhere; the space bar plays and stops in Easy (a slider just moved keeps it too)
+document.addEventListener('keydown', (e) => {
+  if (!CFG) return
+  const active = document.activeElement
+  const writing = active && (active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || (active.tagName === 'INPUT' && active.type !== 'range' && active.type !== 'checkbox'))
+  if (writing) return
+  const key = e.key.toLowerCase()
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && key === 'z') { e.preventDefault(); undo(); return }
+  if ((e.ctrlKey || e.metaKey) && key === 'y') { e.preventDefault(); redo(); return }
+  if (easyMode && e.key === ' ' && !e.repeat) {
+    e.preventDefault()
+    if (active && active !== document.body) active.blur()
+    easyPlayToggle()
+  }
+})
 
 startHost()
 </script>
