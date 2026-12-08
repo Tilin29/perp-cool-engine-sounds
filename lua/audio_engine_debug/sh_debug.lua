@@ -85,6 +85,12 @@ EngineDebug.TUNABLES = {
 	{ "HANDLING", "spinAngle", 30, 120, 0, "A drift past this is a spin, caught (deg)" },
 	{ "HANDLING", "impactHold", 0, 2, 2, "After a crash: model off for (s)" },
 	{ "HANDLING", "impactEase", 0, 2, 2, "After a crash: easing back over (s)" },
+	{ "HANDLING", "carContactShare", 0, 1, 2, "Touching a car: model x" },
+	{ "HANDLING", "carContactHold", 0, 1, 2, "Touching a car: held for (s) after the contact" },
+	{ "HANDLING", "carContactEase", 0, 2, 2, "Touching a car: easing back over (s)" },
+	{ "HANDLING", "separateSkin", 0, 20, 1, "Overlapping cars: box overlap left alone (inches)" },
+	{ "HANDLING", "separateRate", 0, 30, 1, "Overlapping cars: push per inch of overlap (per s)" },
+	{ "HANDLING", "separateMax", 0, 10, 1, "Overlapping cars: push at most (m/s)" },
 }
 
 -- AudioEngine.HANDLING values tuned live, as text for Global2 audio_dbg_handling ("key=value,key=value")

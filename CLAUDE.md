@@ -12,7 +12,7 @@ What real engines and pops measure like against ours, and the targets for the ne
 (2026-11-27; its measuring scripts and a list of 443 CC BY Commons engine recordings in `dev/sound_research/`).
 
 ## Layout
-- `lua/autorun/audio_engine_init.lua`: loader. Shared: sh_config, sh_presets, sh_drivetrain, sh_handling, sh_carlist, sh_perp, sh_police. Client: cl_baked, cl_soundbank, cl_engine, cl_hud, cl_police, cl_camera. Server: sv_perp_physics, sv_handling, sv_engine, sv_cruise, sv_police, sv_seats.
+- `lua/autorun/audio_engine_init.lua`: loader. Shared: sh_config, sh_presets, sh_drivetrain, sh_handling, sh_carlist, sh_perp, sh_police. Client: cl_baked, cl_soundbank, cl_engine, cl_hud, cl_police, cl_camera. Server: sv_perp_physics, sv_handling, sv_car_contact, sv_engine, sv_cruise, sv_police, sv_seats.
   Then the debug module (`lua/audio_engine_debug/`, see "Debug module" below), if that folder exists: deleting it is all it takes to ship without it.
 - `sh_config.lua`: `RegisterCar(model, cfg)`, `GetCarConfig` (keeps each model path's lower case: called per car per tick/frame).
 - `sh_presets.lua`: layouts, gearbox presets, 39 engine presets, profile Sanitize/Encode/Decode
@@ -412,6 +412,17 @@ What real engines and pops measure like against ours, and the targets for the ne
     test_client_prediction) was removed 2026-11-26 (the user): on the dedicated test server it felt bad though the offline tests
     passed: the whole car drawn ahead put every client on a different street ("lagging behind a lot", "completely desynced"), and the
     heading-only version that followed rubber-banded accelerating. Cars are drawn where Source has them; the model only runs on the server.
+  - Cars passing through each other ("nocollided" in multiplayer, model on or off; 2026-11-27): Source runs one physics step
+    per tick (physics.cpp), at 22 tick 45 ms (tuned for 15): cars end up partly inside each other in one step, and once the
+    hulls overlap vphysics stops treating them as touching (only IVP's weak rescue push once a step; stuck 3 s, both are put
+    to sleep). Nothing in this addon disables collisions. `sv_car_contact.lua`: every prop_vehicle_jeep whose physics
+    report `IsPenetrating`, paired with the other overlapping car whose box it's in (flat separating-axis test on the OBBs),
+    is pushed apart along the shallowest axis, flat, at `separateRate` 8 /s per inch past `separateSkin` 4 in, at most
+    `separateMax` 3 m/s, only the separating speed still missing, the lighter car moving more (AudioEngine.HANDLING,
+    debug-tunable; separateMax 0 = off). And the model lets go on any car contact (PhysicsCollide with a vehicle, or a
+    push apart: `vehicle.audioCarContactAt`): `carContactShare` 0.25 for `carContactHold` 0.15 s, back over
+    `carContactEase` 0.4 s (held every tick it pressed the cars' corners into each other). Offline: a mock check of the
+    push (scratchpad, not in the repo). Not yet run in game.
   - `cl_camera.lua`: the third-person car camera (a `CalcView` hook, registered cars in third person only): it orbits the car's middle
     (`CAMERA_RISE` 0.35 of its height up), not the driver's eyes (the user's), at `CAMERA_DISTANCE` 0.7 x the car's render bounds diagonal
     (the user's; 1.7 was too far), hull-traced off walls: pulled in at once, back out over `CAMERA_REACH_RETURN` 0.25 s. No mouse-wheel

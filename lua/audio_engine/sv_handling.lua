@@ -159,6 +159,8 @@ local driveModelConVar = Handling.driveModelConVar   -- audio_engine_drivemodel 
 
 -- a collision that changed the car's velocity a lot: the model lets go while the crash plays out
 local function onCollide(vehicle, data)
+	local hitEntity = data.HitEntity
+	if IsValid(hitEntity) and hitEntity:IsVehicle() then vehicle.audioCarContactAt = CurTime() end
 	if not data.HitNormal or math.abs(data.HitNormal.z) > 0.7 then return end   -- landing, bottoming out
 	-- any touch from the side (a wall, a car): the model's obstructed check only runs then
 	vehicle.audioContactAt = CurTime()
@@ -314,6 +316,17 @@ local function impactShareOf(vehicle, settings, now)
 	return math.max(0, share)
 end
 
+-- 1 normally; carContactShare while touching another car (or overlapping one: sv_car_contact), easing back
+local function carContactShareOf(vehicle, settings, now)
+	local contactAt = vehicle.audioCarContactAt
+	if not contactAt then return 1 end
+	local least = settings.carContactShare
+	local easing = (now - contactAt - settings.carContactHold) / math.max(settings.carContactEase, 0.01)
+	if easing >= 1 then vehicle.audioCarContactAt = nil return 1 end
+
+	return least + (1 - least) * math.max(0, easing)
+end
+
 --[[
 	Source's front wheels over FastCarSpeed, matched to the model's turn. Source steers them on a
 	straight line from DegreesSlow at SlowCarSpeed to DegreesFast at FastCarSpeed (both mph: Source
@@ -410,8 +423,8 @@ local function drive(vehicle, driver, buttons, modelHere, deltaTime, now)
 	body.groundShare = groundShareOf(vehicle)
 	local contactAt = vehicle.audioContactAt
 	body.touching = contactAt ~= nil and now - contactAt < spec.settings.contactHold
-	local impactShare = impactShareOf(vehicle, spec.settings, now)
-	body.controlShare = modelHere and impactShare or 0
+	local contactShare = math.min(impactShareOf(vehicle, spec.settings, now), carContactShareOf(vehicle, spec.settings, now))
+	body.controlShare = modelHere and contactShare or 0
 
 	matchSteering(vehicle, spec, velocity, modelHere)
 	local yawChange, sideChange, asked, forwardChange = Handling.Control(body, state, buttons, spec, deltaTime)
