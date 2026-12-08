@@ -37,6 +37,7 @@ BMW M5 E34|bmwm5e34|tdmcars/bmwm5e34
 BMW M5 E60|bmwm5e60|tdmcars/bmwm5e60
 BMW M6 2013|bmw_m6_13|tdmcars/bmwm613
 Bowler EXR-S|bowler_exrs|tdmcars/bowlerexrs
+Bugatti Chiron Pur Sport|chiron|tdmcars/chiron
 Bugatti EB110|bug_eb110|tdmcars/eb110
 Bugatti Veyron 16.4|bug_veyron|tdmcars/veyron
 Bugatti Veyron SS|bug_veyronss|tdmcars/veyronss
@@ -62,7 +63,7 @@ Dodge Charger 2012|dod_charger12|tdmcars/charger2012
 Dodge Charger SRT-8|chargersrt8|tdmcars/chargersrt8
 Dodge RAM SRT10|dodgeram|tdmcars/dodgeram
 Dodge Viper GTS|vip_viper|tdmcars/vipviper
-Dundreary Limousine|@models/sickness/stretchdr_tdmcars.mdl|perp2/stretch
+Dundreary Limousine|stretchdr|perp2/stretch
 Ferrari 250 GTO|fer_250gto|tdmcars/fer_250gto
 Ferrari 250GT|ferrari250gt|tdmcars/ferrari250gt
 Ferrari 458 Spider|fer_458spid|tdmcars/fer458spid
@@ -72,14 +73,14 @@ Ferrari F12 Berlinetta|fer_f12|tdmcars/fer_f12
 Ferrari F430|fer_f430|tdmcars/fer_f430
 Ferrari F50|fer_f50|tdmcars/f50
 Ferrari LaFerrari|fer_lafer|tdmcars/laferrari
-Fire Truck|@models/sickness/truckfire.mdl|perp2/truckfire
+Fire Truck|truckfire|perp2/truckfire
 Ford Crown Victoria|crownvic_taxi|tdmcars/crownvic
 Ford Deluxe Coupe 1940|ford_coupe_40|tdmcars/coupe40
 Ford F100|for_f100|tdmcars/f100
 Ford F350|for_f350|tdmcars/f350
 Ford F350 Fire Rescue|for_f350_fru|perp2/f350_firetruck
 Ford F350 Tow Truck|for_f350_tow|perp2/f350_towtruck
-Ford F450 Ambulance|@models/forest/f450_ambo.mdl|perp2/f450_ambulance
+Ford F450 Ambulance|f450_ambo|perp2/f450_ambulance
 Ford Focus RS|focusrs|tdmcars/focusrs
 Ford Focus SVT|for_focussvt|tdmcars/focussvt
 Ford GT 05|gt05|tdmcars/gt05
@@ -87,7 +88,8 @@ Ford Mustang GT|for_mustanggt|tdmcars/mustanggt
 Ford Raptor SVT|for_raptor|tdmcars/raptorsvt
 Ford Shelby GT500|gt500|tdmcars/gt500
 Ford Transit|ford_transit|tdmcars/transit
-Ford Transit 2016 (Police)|@models/ezza/plpd_2016transit.mdl|jarheads/transit2016
+Ford Transit High Roof|transit|tdmcars/transit20
+Ford Transit 2016 (Police)|plpd_2016transit|jarheads/transit2016
 Ford Transit 2016 (Prisoner Transport)|2016transit|tdmcars/2016transit
 GMC Sierra|gmc_sierralow|tdmcars/sierralow
 GMC Syclone|gmc_syclone|tdmcars/syclone
@@ -106,6 +108,7 @@ Jeep Grand Cherokee|jeep_grandche|tdmcars/grandche
 Jeep Wrangler|wrangler|tdmcars/wrangler
 Kia Ceed|kia_ceed|tdmcars/ceed
 Kia Forte Koup|kia_fortekoup|tdmcars/kiafortekoup
+Koenigsegg Regera|regera|tdmcars/regera
 Lamborghini Diablo|lambo_diablo|tdmcars/diablo
 Lamborghini Gallardo|gallardo|tdmcars/gallardo
 Lamborghini Gallardo LP570-4 Spyder Performante|lam_gallardospyd|tdmcars/gallardospyd
@@ -119,6 +122,7 @@ Land Rover Range Rover 2012|landrover12|tdmcars/landrover12
 Lenco BearCat|plpd_bearcat|jarheads/bearcat
 Lexus IS 300|lex_is300|tdmcars/lex_is300
 Lexus IS F|lex_isf|tdmcars/lex_isf
+Lotus Emira|emira|tdmcars/emira
 Maserati Ghibli S|mas_ghibli|tdmcars/mas_ghibli
 Maserati Quattroporte Sport GT S|mas_quattroporte|tdmcars/mas_quattroporte
 Mazda Furai|maz_furai|tdmcars/furai
@@ -137,6 +141,7 @@ Mercedes McLaren SLR|mer_slr|tdmcars/mer_slr
 Mercedes ML63 AMG|mer_ml63|tdmcars/ml63
 Mercedes SL65 AMG|sl65amg|tdmcars/sl65amg
 Mercedes SLS AMG|mer_slsamg|tdmcars/slsamg
+MG Cyberster|cyberster|tdmcars/cyberster
 Mini Clubman|mini_clubman|tdmcars/miniclubman
 Mini Cooper 1965|cooper65|tdmcars/cooper65
 Mini Cooper S 2011|mini_coopers11|tdmcars/minicoopers11
@@ -167,6 +172,7 @@ Scion FR-S|scion_frs|tdmcars/scionfrs
 Scion tC|scion_tc|tdmcars/sciontc
 Scion xD|scion_xd|tdmcars/scionxd
 Shelby 1000|she_1000|tdmcars/she1000
+Skoda Octavia vRS Estate|octavia|tdmcars/octavia
 Subaru Impreza WRX STI|sub_wrxsti08|tdmcars/subimpreza08
 Subaru Legacy GT 2010|sub_legacygt10|tdmcars/subleggt10
 Subaru Legacy RS 1990|sub_legacyrs90|tdmcars/sublegrs90
@@ -217,6 +223,7 @@ Ford F350 Tow Truck|Ford F350 Tow Truck|perp2/f350_towtruck|0
 Ford F450 Ambulance|Ford F450 Ambulance|perp2/f450_ambulance|0
 Ford Transit 2016 (Police)|Ford Transit 2016 (Police)|jarheads/transit2016|0
 Ford Transit 2016 (Prisoner Transport)|Ford Transit 2016 (Prisoner Transport)|tdmcars/2016transit|11
+Ford Transit High Roof|Ford Transit High Roof|tdmcars/transit20|12
 Land Rover Defender Fire|Land Rover Defender|tdmcars/lrdefender_fire|11
 Land Rover Range Rover 2012 Police|Land Rover Range Rover 2012|tdmcars/landrover12_cop|11
 Lenco BearCat|Lenco BearCat|jarheads/bearcat|0
