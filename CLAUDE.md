@@ -1,6 +1,6 @@
 # Audio Engine addon: notes for Claude Code
 
-Garry's Mod addon for the PERPHeads server (128 players, up to ~40 cars in one area, 165 car models).
+Garry's Mod addon for the PERPHeads server (128 players, up to ~40 cars in one area, 170 car models).
 It started as a police RTU Mercedes SL65 AMG (TDM Cars based), and has grown into a shared engine
 system for every car. Every engine's sounds are **rendered offline and shipped as WAVs** (`sound/audio_engine/`, described by
 `cl_baked.lua`); nothing is generated in game any more, and there's no in-game engine editor. The sounds are synthesized, not
@@ -19,10 +19,14 @@ What real engines and pops measure like against ours, and the targets for the ne
   (21 pipe-separated fields, ending `...|popTone|turboVol|bovVol`), `ResolveProfile`, `CarStockProfile`.
   `config.soundKey` (`config.id`) = which baked bank a car plays (layout, pitch, tone, idle, redline, realism, gurgle, popTone, voice):
   the manifest's keys. Turbo, BOV, volumes and pop frequency are runtime-only. Profiles (`audio_prof` NW2) are always stock now: nothing sets one.
-- `sh_carlist.lua`: `CAR_ENGINES[name] = { preset, stock = {overrides} }` for all 165 cars from the engine list (Engine Types.xlsx), and
-  `CAR_MODELS[name] = { model, PERP base script, wheel radius }` (built by `dev/perp_carmodels.py`); all 165 are registered
+- `sh_carlist.lua`: `CAR_ENGINES[name] = { preset, stock = {overrides} }` for all 170 cars from the engine list (Engine Types.xlsx; the last 5, Chiron Pur Sport, Regera, Emira, Cyberster, Octavia vRS Estate, added 2026-12-08 from the content packs, on existing banks), and
+  `CAR_MODELS[name] = { model, PERP base script, wheel radius }` (built by `dev/perp_carmodels.py`); all 170 are registered
   with `RegisterCarNamed`, the handling model on (`AudioEngine.PERP_STABILITY` true; false registers them with `stability = false`). Models are TDM/PERP content paths, never copied here.
-  10 work/emergency vehicles on their own models (BearCat, ambulances, F350 fire/tow, stockade, fire truck, Transit 2016s, courier truck)
+  11 work/emergency vehicles on their own models (BearCat, ambulances, F350 fire/tow, stockade, fire truck, Transit 2016s, courier truck,
+  the Senior Couriers' Transit High Roof: script transit20, skin 12, added 2026-12-08; it shares the Ford Transit's transit_* sounds, which stayed
+  unmuted while it was unregistered). The 2026-12 content packs moved four of them to models/tdmcars/ (truckfire, f450_ambo, stretchdr,
+  plpd_2016transit; were models/sickness, forest, ezza): same bones and body meshes, rebuilt wheels, so lamps / bar mounts are unchanged.
+  Check for new or moved PERP vehicles: dev/perp_carmodels.py (MISSING MODEL) against PERP's cached vehicle definitions. All of them
   reuse baked families (H1 diesel, F350 V8, Transit). `AudioEngine.JOB_VEHICLES` { spawn name, car, script, skin }: police/fire/EMS/taxi variants
   on their own scripts (`_cop`, `_medic`, `dodgeramff`...), job livery = skin 11 on TDM models (0-10 paint, 12 often chief; Crown Vic
   11 taxi / 12 police). Left out: perp2/bus, tdmcars/airtug (raw .wav engine sounds, can't be muted), porcycle (pedal), lee/subimpreza/
@@ -61,6 +65,9 @@ What real engines and pops measure like against ours, and the targets for the ne
   A supercharged car's preset turbo/BOV is off (CarStockProfile). Runtime only.
   `CAR_EMOTION[name]`: high-powered cars that rev-flare on start-up (`config.emotionStart`, picked by sv_engine; runtime only); others get the gentle start.
   `ECONOMY[name]` + `ECONOMY_SOUND`: economy cars get tone x0.5 and gurgle 0 (in the sound key: re-bake), volume 0.8, soundLevel 80.
+  `CAR_LOUDNESS[name]` { engineVolume, soundLevel } (runtime): the Chiron (on the Veyrons' W16 bank, which reads quiet: ~5 dB darker over 250 Hz at high
+  revs than the other big banks) x1.3 on its engine sounds only (`config.engineVolume`, cl_engine masterVolume and the start/stop one-shots; road/wind
+  keep `config.volume`) and sound level 95; its stock turboVol 1.6. Flat out the headroom ceiling holds it (~+1 dB there): the real fix is its own bank.
 - `sh_perp.lua`: mutes the TDM engine soundscripts named in registered cars' PERP scripts (base + used/upgrade_1/upgrade_2/spiked
   + `<base>_*` variants), keeping names other vehicles share; `audio_engine_mutestock`. Also the TDM brake screech
   (Skid_* soundscripts `tdmcars_skid`/`_less`, global to all TDM cars; spiked rim scrape kept): `audio_engine_muteskid`.
@@ -91,7 +98,7 @@ What real engines and pops measure like against ours, and the targets for the ne
   no police script has a Source boost block, so shift is free). HUD shows the mode, plus whatever the `audio_engine/lights-label`
   hook returns (veh) after a dot: the police siren module (below) answers with its tone.
 - Passenger seats: `sv_seats.lua` (`audio_engine_seats`, default 1). PERP's own: `AudioEngine.PERP_SEATS[name]` { seats { x, y, z, p, y, r }
-  = the airboat-seat pod's origin + angles in the car's space, exits { x, y, z } } (sh_carlist, `config.perpSeats`), 173 of 175 cars, written
+  = the airboat-seat pod's origin + angles in the car's space, exits { x, y, z } } (sh_carlist, `config.perpSeats`), 179 of 181 cars, written
   by `dev/perp_seats.py <garrysmod/cache/lua> <sh_carlist.lua>` from the PERP gamemode's VEHICLE.PassengerSeats / ExitPoints (shared files in
   a client's Lua cache: 32-byte hash + LZMA alone; replayed statement by statement, job variants are copies of their civilian car).
   The others (Transit 2016 Prisoner Transport, SWAT Stockade) keep the estimate `AudioEngine.CAR_SEATS[name]` (`config.seats`):
@@ -262,11 +269,15 @@ What real engines and pops measure like against ours, and the targets for the ne
     with no driver once the power trim is back to 1 and no limiter is set. Source writes its speed value to this pose in the driver's move: writing
     ours over it server-side stuttered on real servers (fine in single player), set in Think it lost to the networked value. Both this and the tach pose are applied in the car's `RenderOverride`
     (`ent.audioGaugePose`, chains any existing override)
-  - brake wings `AudioEngine.BRAKE_WINGS` (P1, SLR; sv_engine, bone manipulation): S held 0.15 s rolling forwards over 15 mph (speed along the nose: reversing never counts) tilts the flap
+  - brake wings `AudioEngine.BRAKE_WINGS` (P1, SLR, Regera; sv_engine, bone manipulation): S held 0.15 s rolling forwards over 15 mph (speed along the nose: reversing never counts) tilts the flap
     (up in ~0.2 s `WING_FLAP_RATE` 5, folds ~0.4 s; the user: was 0.5 s / 2, too slow; the P1 wing's rise out of its tuck, `WING_MAIN_RATE` 0.8, is a separate animation, left as it was) (P1 `spoilerbrake`
     pose, SLR `spoiler` bone 22.5 deg: its airbrake pose compiled empty); the P1 wing sits tucked (`tuck` = per-bone pos/ang, placed
     with the sandbox bone editor) and rises by the spoiler speed rules (`AudioEngine.WingSpeedUp`) only; its flap tilts only with the wing all the way out
     (the user: braking with the spoiler down raised it), and the wing stays out until the flap has folded.
+    Regera (2026-12-08): `Wing01` has no animation and is modelled flush on the deck: `raise` (the opposite of `tuck`: offset reached
+    once out) lifts it 8 in, its flap pitches it 25 deg about its mid-chord pivot (pos and angles on the same bone, each set by one of
+    them). Read from the model (bone axes = model axes), not yet seen in game. The Chiron's wing has no bone (body mesh): it can't move;
+    none of the five new cars moves anything on vehicle_guage.
     `audio_engine_bonedump` (superadmin) writes the car's bone manipulations to data/audio_engine_bones.txt; `audio_engine_wingflap`
     shows the flap for 10 s. `lua_run` lines over ~255 chars are cut, and pasting several lines joins them
 - `cl_hud.lua`: the instrument cluster (the old panel is gone), centred at the bottom of the screen, no panel behind it

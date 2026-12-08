@@ -48,6 +48,9 @@ AudioEngine.CAR_ENGINES = {
 	["BMW M5 E60"] = engineEntry("v10"),
 	["BMW M6 2013"] = engineEntry("v8xt"),
 	["Bowler EXR-S"] = engineEntry("v8p"),
+	-- 8.0 quad-turbo W16 like the Veyrons (its 6,900 rpm redline is over their bank's 6,600: kept);
+	-- louder than them: CAR_LOUDNESS, and its turbos up
+	["Bugatti Chiron Pur Sport"] = engineEntry("w16", { turboVol = 1.6 }),
 	["Bugatti EB110"] = engineEntry("v12t"),
 	-- tuned in dev/tone_studio.html
 	["Bugatti Veyron 16.4"] = engineEntry("w16"),
@@ -111,6 +114,8 @@ AudioEngine.CAR_ENGINES = {
 	["Jeep Wrangler"] = engineEntry("i6", { redline = 5000 }),
 	["Kia Ceed"] = engineEntry("i4q"),
 	["Kia Forte Koup"] = engineEntry("i4q"),
+	-- 5.0 twin-turbo V8 + 3 electric motors (a hybrid like the P1), 8,250 rpm
+	["Koenigsegg Regera"] = engineEntry("v8h", { turbo = true, bov = true, redline = 8250 }),
 	["Lamborghini Diablo"] = engineEntry("v12na", { redline = 7000 }),
 	["Lamborghini Gallardo"] = engineEntry("v10"),
 	["Lamborghini Gallardo LP570-4 Spyder Performante"] = engineEntry("v10"),
@@ -123,6 +128,7 @@ AudioEngine.CAR_ENGINES = {
 	["Land Rover Range Rover 2012"] = engineEntry("v8xt", { redline = 6000 }),
 	["Lexus IS 300"] = engineEntry("i6"),
 	["Lexus IS F"] = engineEntry("v8s", { redline = 7000 }),
+	["Lotus Emira"] = engineEntry("v6", { redline = 6800 }),   -- Toyota 3.5 V6, Edelbrock (Eaton TVS) supercharger
 	["Maserati Ghibli S"] = engineEntry("v6t", { redline = 6500 }),
 	["Maserati Quattroporte Sport GT S"] = engineEntry("v8s", { redline = 7200 }),
 	["Mazda Furai"] = engineEntry("r3"),
@@ -141,6 +147,7 @@ AudioEngine.CAR_ENGINES = {
 	["Mercedes McLaren SLR"] = engineEntry("v8r", { redline = 6500 }),
 	["Mercedes SL65 AMG"] = engineEntry("sl65"),
 	["Mercedes SLS AMG"] = engineEntry("v8s", { redline = 7200 }),
+	["MG Cyberster"] = engineEntry("ev"),
 	["Mini Clubman"] = engineEntry("i4w"),
 	["Mini Cooper 1965"] = engineEntry("i4", { redline = 6000 }),
 	["Mini Cooper S 2011"] = engineEntry("i4st"),
@@ -171,6 +178,7 @@ AudioEngine.CAR_ENGINES = {
 	["Scion tC"] = engineEntry("i4w"),
 	["Scion xD"] = engineEntry("i4q"),
 	["Shelby 1000"] = engineEntry("v8m", { redline = 6500 }),
+	["Skoda Octavia vRS Estate"] = engineEntry("i4st"),   -- 2.0 TSI EA888, the Golf GTI's
 	["Subaru Impreza WRX STI"] = engineEntry("boxer"),
 	["Subaru Legacy GT 2010"] = engineEntry("boxer"),
 	["Subaru Legacy RS 1990"] = engineEntry("boxer"),
@@ -205,6 +213,7 @@ AudioEngine.CAR_ENGINES = {
 	["Ford F450 Ambulance"] = engineEntry("v8x", { redline = 5000 }),
 	["Ford Transit 2016 (Police)"] = engineEntry("i4t", { redline = 4500, tone = 0.3 }),
 	["Ford Transit 2016 (Prisoner Transport)"] = engineEntry("i4t", { redline = 4500, tone = 0.3 }),
+	["Ford Transit High Roof"] = engineEntry("i4t", { redline = 4500, tone = 0.3 }),   -- PERP's Senior Courier van (2020, 2.0 diesel)
 	["Lenco BearCat"] = engineEntry("v8xt", { redline = 3500, idle = 650, tone = 0.35 }),   -- 6.7 diesel V8
 	["SWAT Stockade"] = engineEntry("v8xt", { redline = 3200, idle = 650, tone = 0.35 }),   -- GTA IV police stockade
 }
@@ -232,6 +241,7 @@ AudioEngine.CAR_POPS = {
 	["Audi R8 Plus"] = 0.35,
 	["Lamborghini Reventon Roadster"] = 0.35,
 	["McLaren P1"] = 0.35,
+	["Koenigsegg Regera"] = 0.35,
 	["Porsche Carrera GT"] = 0.35,
 	["Mercedes SLS AMG"] = 0.35,
 	["Mazda RX7"] = 0.35,
@@ -280,6 +290,7 @@ AudioEngine.CAR_POPS = {
 	["BMW M6 2013"] = 0.15,
 	["BMW 1M"] = 0.15,
 	["Lexus IS F"] = 0.15,
+	["Lotus Emira"] = 0.15,
 	["Nissan GT-R SpecV"] = 0.15,
 	["Nissan Skyline R34"] = 0.15,
 	["Mazda RX-8"] = 0.15,
@@ -298,6 +309,7 @@ AudioEngine.CAR_POPS = {
 	["Toyota Supra"] = 0.1,
 	["Volvo 850R"] = 0.1,
 	["Volkswagen Golf GTI 2014"] = 0.1,
+	["Skoda Octavia vRS Estate"] = 0.1,
 	["Alfa Romeo Giulietta"] = 0.1,
 	["Honda Civic Type R"] = 0.1,
 	["Dodge Charger SRT-8"] = 0.1,
@@ -318,7 +330,9 @@ AudioEngine.STOCK_BOV_VOLUME = 0.6   -- stock blow-off volume (the menu's 100% i
 AudioEngine.CAR_BOV = {
 	["Bugatti Veyron 16.4"] = true,
 	["Bugatti Veyron SS"] = true,
+	["Bugatti Chiron Pur Sport"] = true,
 	["Bugatti EB110"] = true,
+	["Koenigsegg Regera"] = true,
 	["McLaren P1"] = true,
 	["Noble M600"] = true,
 	["Nissan GT-R SpecV"] = true,
@@ -338,6 +352,7 @@ AudioEngine.CAR_SUPERCHARGER = {
 	["Ford GT 05"] = "sport",              -- 5.4 V8, Lysholm twin-screw
 	["Mercedes McLaren SLR"] = "sport",    -- 5.4 V8, twin-screw
 	["Mercedes C32 AMG"] = "sport",        -- 3.2 V6, twin-screw
+	["Lotus Emira"] = "sport",             -- 3.5 V6, Edelbrock 1740 (Eaton TVS)
 	["Shelby 1000"] = "sport",
 	["Ford Shelby GT500"] = "sport",       -- 2007-14 5.4 / 5.8 V8
 	["Chevrolet Camaro ZL1"] = "sport",    -- 6.2 LSA
@@ -508,6 +523,10 @@ AudioEngine.PERP_SEATS = {
 	["Bowler EXR-S"] = {
 		seats = { { 17.8, -6.4, 14.1, 0, 0, 0 } },
 		exits = { { -72, -30, 0 }, { 72, -30, 0 } },
+	},
+	["Bugatti Chiron Pur Sport"] = {
+		seats = { { 19.9, -2.8, 15.6, 0, 0, 0 } },
+		exits = { { -70, 5, 0 }, { 70, 5, 0 } },
 	},
 	["Bugatti EB110"] = {
 		seats = { { 19.9, 5.1, 6.9, 0, 0, 0 } },
@@ -713,6 +732,10 @@ AudioEngine.PERP_SEATS = {
 		seats = { { 19.7, 26.7, 43.1, 0, 0, 0 }, { -31.3, -86, 39.1, 0, -90, 0 }, { 31.3, -86, 39.1, 0, 90, 0 }, { -19.3, -9, 41.1, 0, 180, 0 }, { 20.7, -9, 41.1, 0, 180, 0 } },
 		exits = { { 70, 27, 0 }, { -70, 27, 0 }, { -70, -17, 0 }, { 70, -17, 0 } },
 	},
+	["Ford Transit High Roof"] = {
+		seats = { { 22.7, 72.5, 41.9, 0, 0, 0 } },
+		exits = { { -90, 78, 0 }, { 90, 78, 0 } },
+	},
 	["GMC Sierra"] = {
 		seats = { { 19.4, 17.4, 30, 0, 0, 0 } },
 		exits = { { -70, 9, 0 }, { 70, 9, 0 } },
@@ -781,6 +804,10 @@ AudioEngine.PERP_SEATS = {
 		seats = { { 18.4, -2.6, 17.4, 0, 0, 0 }, { 18.4, -42.6, 18.4, 0, 0, 0 }, { -18.4, -42.6, 18.4, 0, 0, 0 } },
 		exits = { { -68, -4, 0 }, { 68, -4, 0 } },
 	},
+	["Koenigsegg Regera"] = {
+		seats = { { 15.5, 4.9, 12.6, 0, 0, 0 } },
+		exits = { { -70, 5, 0 }, { 70, 5, 0 } },
+	},
 	["Lamborghini Diablo"] = {   -- PERP: Lamborghini Diablo VT
 		seats = { { 16.6, 7.5, 9.2, 0, 0, 0 } },
 		exits = { { -68, -9, 0 }, { 68, -9, 0 } },
@@ -832,6 +859,14 @@ AudioEngine.PERP_SEATS = {
 	["Lexus IS F"] = {
 		seats = { { 17.8, -3.4, 15.1, 0, 0, 0 }, { 18.8, -43.4, 14.1, 0, 0, 0 }, { -18.8, -43.4, 14.1, 0, 0, 0 } },
 		exits = { { -73, -11, 0 }, { 73, -11, 0 }, { 73, -53, 0 }, { -73, -53, 0 } },
+	},
+	["Lotus Emira"] = {
+		seats = { { 15.7, 0.6, 15.3, 0, 0, 0 } },
+		exits = { { -70, 5, 0 }, { 70, 5, 0 } },
+	},
+	["MG Cyberster"] = {
+		seats = { { 16, -11.6, 21.3, 0, 0, 0 } },
+		exits = { { -70, 5, 0 }, { 70, 5, 0 } },
 	},
 	["Maserati Ghibli S"] = {
 		seats = { { 17.8, -6.4, 18.1, 0, 0, 0 }, { 17.8, -46.4, 20.1, 0, 0, 0 }, { -17.8, -46.4, 20.1, 0, 0, 0 } },
@@ -1025,6 +1060,10 @@ AudioEngine.PERP_SEATS = {
 		seats = { { 17.8, -5.4, 23.1, 0, 0, 0 } },
 		exits = { { -78, -37, 0 }, { 78, -37, 0 } },
 	},
+	["Skoda Octavia vRS Estate"] = {
+		seats = { { 17.9, 14.8, 22, 0, 0, 0 }, { -16, -31, 25, 0, 0, 0 }, { 16, -31, 25, 0, 0, 0 }, { 0, -31, 26, 0, 0, 0 } },
+		exits = { { -70, 5, 0 }, { 70, 5, 0 }, { -70, -25, 0 }, { 70, -25, 0 } },
+	},
 	["Subaru Impreza WRX STI"] = {   -- PERP: Subaru Impreza
 		seats = { { 17.7, -4.1, 16.9, 0, 0, 0 }, { 15.3, -48.5, 18, 0, 0, 0 }, { -15.3, -48.5, 18, 0, 0, 0 } },
 		exits = { { -67, -3, 0 }, { 67, -3, 0 }, { 67, -44, 0 }, { -67, -44, 0 } },
@@ -1126,17 +1165,17 @@ AudioEngine.CAR_EMOTION = {}
 for _, name in ipairs({
 	-- supercars and exotics
 	"Alfa Romeo 33 Stradale (1967)", "Aston Martin DBS", "Aston Martin Rapide", "Aston Martin V12 Vantage",
-	"Audi R8 Plus", "Audi R8 Spyder", "Audi R8 V10", "Bowler EXR-S", "Bugatti EB110",
+	"Audi R8 Plus", "Audi R8 Spyder", "Audi R8 V10", "Bowler EXR-S", "Bugatti Chiron Pur Sport", "Bugatti EB110",
 	"Bugatti Veyron 16.4", "Bugatti Veyron SS", "Dodge Viper GTS", "Ferrari 250 GTO", "Ferrari 250GT",
 	"Ferrari 458 Spider", "Ferrari 512 TR", "Ferrari Enzo", "Ferrari F12 Berlinetta", "Ferrari F430",
 	"Ferrari F50", "Ferrari LaFerrari", "Ford GT 05", "Lamborghini Diablo", "Lamborghini Gallardo",
 	"Lamborghini Gallardo LP570-4 Spyder Performante", "Lamborghini Miura", "Lamborghini Murcielago",
-	"Lamborghini Murcielago LP670-4 SV", "Lamborghini Reventon Roadster", "Mazda Furai", "McLaren F1",
+	"Koenigsegg Regera", "Lamborghini Murcielago LP670-4 SV", "Lamborghini Reventon Roadster", "Mazda Furai", "McLaren F1",
 	"McLaren P1", "Mercedes McLaren SLR", "Mercedes SLS AMG", "Noble M600", "Pagani Zonda C12",
 	"Porsche 911 GT3", "Porsche 918 Spyder", "Porsche 997 GT3", "Porsche Carrera GT",
 	-- sports and GT cars
 	"Aston Martin DB5", "BMW 1M", "BMW M1", "Chevrolet Corvette GSC", "Chevrolet Corvette Stingray 427",
-	"Honda S2000", "Jaguar E-Type", "Jaguar F-Type", "Mazda RX7", "Mercedes 300SL Gullwing Coupe",
+	"Honda S2000", "Jaguar E-Type", "Jaguar F-Type", "Lotus Emira", "Mazda RX7", "Mercedes 300SL Gullwing Coupe",
 	"Mercedes SL65 AMG", "Morgan Aero SS", "Nissan 350z", "Nissan 370Z", "Nissan GT-R SpecV",
 	"Nissan Skyline R34", "Toyota Supra",
 	-- muscle cars
@@ -1154,6 +1193,21 @@ for _, name in ipairs({
 }) do AudioEngine.CAR_EMOTION[name] = true end
 -- and they carry further (Source sound level in dB; other cars 85, economy cars 80)
 AudioEngine.EMOTION_SOUNDLEVEL = 92
+
+--[[
+	Cars louder than their bank plays (runtime, no re-bake):
+	  engineVolume   x the engine's own sounds only (loops, limiter, turbo, blower, start / stop), not
+	                 road and wind. The per-car headroom ceiling still holds the mix under its peak,
+	                 so flat out, where a big bank already sits near it, this gains only ~1 dB:
+	                 it lifts idle and part throttle
+	  soundLevel     Source sound level in dB: how far it carries (louder to others at a distance)
+	The Chiron shares the Veyrons' W16 bank, which is ~5 dB darker than the other big banks over
+	250 Hz at high revs and reads as quiet. The real fix is its own, brighter bank from the new
+	generator (SOUND_IMPROVEMENTS.md).
+]]
+AudioEngine.CAR_LOUDNESS = {
+	["Bugatti Chiron Pur Sport"] = { engineVolume = 1.3, soundLevel = 95 },
+}
 
 --[[
 	Economy cars: stock silencers and small engines sound duller and quieter than the presets,
@@ -1224,10 +1278,16 @@ AudioEngine.GAUGE_PARTS = {
 	        taken from the sandbox bone editor with audio_engine_bonedump); they go to 0 as it rises by
 	        the same speed rules as the spoilers above only (braking doesn't raise it); the flap tilts
 	        only once the wing is all the way out, and the wing stays out until the flap has folded
+	  raise: the same for a wing the model stores stowed: { bone, pos, ang } offsets reached once it's all the way out
 	  flapPose/flapBone+flapAng: the brake flap, as a pose (0..1) or a bone rotation (pitch yaw roll)
 	P1: the model stores its wing raised. Its flap is
 	the spoilerbrake pose (named twice in the model, the wing uses the first). SLR: its airbrake pose
 	compiled empty; the source data has the flap at 22.5 deg about its own z.
+	Regera: Wing01 has no animation; the model stores the wing flush on the rear deck. Its bone is
+	lined up with the model (x forward, z up) and pivots mid-chord (x -91.3, z 36.9; the wing spans
+	x -107..-75), so it lifts straight up and pitches as the airbrake (+pitch: trailing edge up).
+	Not yet seen in game: check with audio_engine_wingflap, place it with the bone editor + bonedump.
+	(The Chiron's wing is part of its body mesh, no bone: it can't move.)
 ]]
 AudioEngine.WING_BRAKE_HOLD = 0.15 -- (was 0.5: the flap came up late in a stop)
 AudioEngine.WING_BRAKE_MPH = 15    -- forward speed: S held reversing never raises it
@@ -1239,6 +1299,9 @@ AudioEngine.BRAKE_WINGS = {
 		{ bone = "spoiler", pos = { -0.34, 1.88, 0.04 }, ang = { -0.16, -24.58, 0 } },
 	} },
 	["Mercedes McLaren SLR"] = { flapBone = "spoiler", flapAng = { 0, 22.5, 0 } },
+	["Koenigsegg Regera"] = { flapBone = "Wing01", flapAng = { 25, 0, 0 }, raise = {
+		{ bone = "Wing01", pos = { 0, 0, 8 } },   -- (position only: the flap owns the bone's angles)
+	} },
 }
 
 -- speed rule shared by all wings: up from WING_UP of the top speed, down under WING_DOWN_MPH
@@ -1312,6 +1375,11 @@ function AudioEngine.RegisterCarNamed(model, carName, extra)
 	end
 	-- a preset's own silencer (part of the sound: re-bake)
 	if preset and preset.muffle then carConfig.muffle = preset.muffle end
+	local loudness = AudioEngine.CAR_LOUDNESS[carName]
+	if loudness then
+		carConfig.engineVolume = loudness.engineVolume or carConfig.engineVolume
+		carConfig.soundLevel = loudness.soundLevel or carConfig.soundLevel
+	end
 	for key, value in pairs(extra or {}) do carConfig[key] = value end
 	return AudioEngine.RegisterCar(model, carConfig)
 end
@@ -1349,6 +1417,7 @@ AudioEngine.CAR_MODELS = {
 	["BMW M5 E60"] = { "models/tdmcars/bmwm5e60.mdl", "scripts/vehicles/tdmcars/bmwm5e60.txt", 0.406 },
 	["BMW M6 2013"] = { "models/tdmcars/bmw_m6_13.mdl", "scripts/vehicles/tdmcars/bmwm613.txt", 0.406 },
 	["Bowler EXR-S"] = { "models/tdmcars/bowler_exrs.mdl", "scripts/vehicles/tdmcars/bowlerexrs.txt", 0.452 },
+	["Bugatti Chiron Pur Sport"] = { "models/tdmcars/chiron.mdl", "scripts/vehicles/tdmcars/chiron.txt", 0.422 },
 	["Bugatti EB110"] = { "models/tdmcars/bug_eb110.mdl", "scripts/vehicles/tdmcars/eb110.txt", 0.406 },
 	["Bugatti Veyron 16.4"] = { "models/tdmcars/bug_veyron.mdl", "scripts/vehicles/tdmcars/veyron.txt", 0.432 },
 	["Bugatti Veyron SS"] = { "models/tdmcars/bug_veyronss.mdl", "scripts/vehicles/tdmcars/veyronss.txt", 0.419 },
@@ -1374,7 +1443,7 @@ AudioEngine.CAR_MODELS = {
 	["Dodge Charger SRT-8"] = { "models/tdmcars/chargersrt8.mdl", "scripts/vehicles/tdmcars/chargersrt8.txt", 0.406 },
 	["Dodge RAM SRT10"] = { "models/tdmcars/dodgeram.mdl", "scripts/vehicles/tdmcars/dodgeram.txt", 0.432 },
 	["Dodge Viper GTS"] = { "models/tdmcars/vip_viper.mdl", "scripts/vehicles/tdmcars/vipviper.txt", 0.406 },
-	["Dundreary Limousine"] = { "models/sickness/stretchdr_tdmcars.mdl", "scripts/vehicles/perp2/stretch.txt", 0.419 },
+	["Dundreary Limousine"] = { "models/tdmcars/stretchdr.mdl", "scripts/vehicles/perp2/stretch.txt", 0.419 },
 	["Ferrari 250 GTO"] = { "models/tdmcars/fer_250gto.mdl", "scripts/vehicles/tdmcars/fer_250gto.txt", 0.381 },
 	["Ferrari 250GT"] = { "models/tdmcars/ferrari250gt.mdl", "scripts/vehicles/tdmcars/ferrari250gt.txt", 0.406 },
 	["Ferrari 458 Spider"] = { "models/tdmcars/fer_458spid.mdl", "scripts/vehicles/tdmcars/fer458spid.txt", 0.432 },
@@ -1384,14 +1453,14 @@ AudioEngine.CAR_MODELS = {
 	["Ferrari F430"] = { "models/tdmcars/fer_f430.mdl", "scripts/vehicles/tdmcars/fer_f430.txt", 0.401 },
 	["Ferrari F50"] = { "models/tdmcars/fer_f50.mdl", "scripts/vehicles/tdmcars/f50.txt", 0.406 },
 	["Ferrari LaFerrari"] = { "models/tdmcars/fer_lafer.mdl", "scripts/vehicles/tdmcars/laferrari.txt", 0.406 },
-	["Fire Truck"] = { "models/sickness/truckfire.mdl", "scripts/vehicles/perp2/truckfire.txt", 0.686 },
+	["Fire Truck"] = { "models/tdmcars/truckfire.mdl", "scripts/vehicles/perp2/truckfire.txt", 0.686 },
 	["Ford Crown Victoria"] = { "models/tdmcars/crownvic_taxi.mdl", "scripts/vehicles/tdmcars/crownvic.txt", 0.381 },
 	["Ford Deluxe Coupe 1940"] = { "models/tdmcars/ford_coupe_40.mdl", "scripts/vehicles/tdmcars/coupe40.txt", 0.406 },
 	["Ford F100"] = { "models/tdmcars/for_f100.mdl", "scripts/vehicles/tdmcars/f100.txt", 0.363 },
 	["Ford F350"] = { "models/tdmcars/for_f350.mdl", "scripts/vehicles/tdmcars/f350.txt", 0.526 },
 	["Ford F350 Fire Rescue"] = { "models/tdmcars/for_f350_fru.mdl", "scripts/vehicles/perp2/f350_firetruck.txt", 0.526 },
 	["Ford F350 Tow Truck"] = { "models/tdmcars/for_f350_tow.mdl", "scripts/vehicles/perp2/f350_towtruck.txt", 0.485 },
-	["Ford F450 Ambulance"] = { "models/forest/f450_ambo.mdl", "scripts/vehicles/perp2/f450_ambulance.txt", 0.480 },
+	["Ford F450 Ambulance"] = { "models/tdmcars/f450_ambo.mdl", "scripts/vehicles/perp2/f450_ambulance.txt", 0.480 },
 	["Ford Focus RS"] = { "models/tdmcars/focusrs.mdl", "scripts/vehicles/tdmcars/focusrs.txt", 0.381 },
 	["Ford Focus SVT"] = { "models/tdmcars/for_focussvt.mdl", "scripts/vehicles/tdmcars/focussvt.txt", 0.381 },
 	["Ford GT 05"] = { "models/tdmcars/gt05.mdl", "scripts/vehicles/tdmcars/gt05.txt", 0.406 },
@@ -1399,7 +1468,8 @@ AudioEngine.CAR_MODELS = {
 	["Ford Raptor SVT"] = { "models/tdmcars/for_raptor.mdl", "scripts/vehicles/tdmcars/raptorsvt.txt", 0.526 },
 	["Ford Shelby GT500"] = { "models/tdmcars/gt500.mdl", "scripts/vehicles/tdmcars/gt500.txt", 0.439 },
 	["Ford Transit"] = { "models/tdmcars/ford_transit.mdl", "scripts/vehicles/tdmcars/transit.txt", 0.432 },
-	["Ford Transit 2016 (Police)"] = { "models/ezza/plpd_2016transit.mdl", "scripts/vehicles/jarheads/transit2016.txt", 0.483 },
+	["Ford Transit High Roof"] = { "models/tdmcars/transit.mdl", "scripts/vehicles/tdmcars/transit20.txt", 0.434 },
+	["Ford Transit 2016 (Police)"] = { "models/tdmcars/plpd_2016transit.mdl", "scripts/vehicles/jarheads/transit2016.txt", 0.483 },
 	["Ford Transit 2016 (Prisoner Transport)"] = { "models/tdmcars/2016transit.mdl", "scripts/vehicles/tdmcars/2016transit.txt", 0.406 },
 	["GMC Sierra"] = { "models/tdmcars/gmc_sierralow.mdl", "scripts/vehicles/tdmcars/sierralow.txt", 0.406 },
 	["GMC Syclone"] = { "models/tdmcars/gmc_syclone.mdl", "scripts/vehicles/tdmcars/syclone.txt", 0.381 },
@@ -1418,6 +1488,7 @@ AudioEngine.CAR_MODELS = {
 	["Jeep Wrangler"] = { "models/tdmcars/wrangler.mdl", "scripts/vehicles/tdmcars/wrangler.txt", 0.457 },
 	["Kia Ceed"] = { "models/tdmcars/kia_ceed.mdl", "scripts/vehicles/tdmcars/ceed.txt", 0.381 },
 	["Kia Forte Koup"] = { "models/tdmcars/kia_fortekoup.mdl", "scripts/vehicles/tdmcars/kiafortekoup.txt", 0.368 },
+	["Koenigsegg Regera"] = { "models/tdmcars/regera.mdl", "scripts/vehicles/tdmcars/regera.txt", 0.425 },
 	["Lamborghini Diablo"] = { "models/tdmcars/lambo_diablo.mdl", "scripts/vehicles/tdmcars/diablo.txt", 0.406 },
 	["Lamborghini Gallardo"] = { "models/tdmcars/gallardo.mdl", "scripts/vehicles/tdmcars/gallardo.txt", 0.381 },
 	["Lamborghini Gallardo LP570-4 Spyder Performante"] = { "models/tdmcars/lam_gallardospyd.mdl", "scripts/vehicles/tdmcars/gallardospyd.txt", 0.406 },
@@ -1431,6 +1502,7 @@ AudioEngine.CAR_MODELS = {
 	["Lenco BearCat"] = { "models/tdmcars/plpd_bearcat.mdl", "scripts/vehicles/jarheads/bearcat.txt", 0.622 },
 	["Lexus IS 300"] = { "models/tdmcars/lex_is300.mdl", "scripts/vehicles/tdmcars/lex_is300.txt", 0.389 },
 	["Lexus IS F"] = { "models/tdmcars/lex_isf.mdl", "scripts/vehicles/tdmcars/lex_isf.txt", 0.381 },
+	["Lotus Emira"] = { "models/tdmcars/emira.mdl", "scripts/vehicles/tdmcars/emira.txt", 0.430 },
 	["Maserati Ghibli S"] = { "models/tdmcars/mas_ghibli.mdl", "scripts/vehicles/tdmcars/mas_ghibli.txt", 0.445 },
 	["Maserati Quattroporte Sport GT S"] = { "models/tdmcars/mas_quattroporte.mdl", "scripts/vehicles/tdmcars/mas_quattroporte.txt", 0.445 },
 	["Mazda Furai"] = { "models/tdmcars/maz_furai.mdl", "scripts/vehicles/tdmcars/furai.txt", 0.394 },
@@ -1449,6 +1521,7 @@ AudioEngine.CAR_MODELS = {
 	["Mercedes ML63 AMG"] = { "models/tdmcars/mer_ml63.mdl", "scripts/vehicles/tdmcars/ml63.txt", 0.437 },
 	["Mercedes SL65 AMG"] = { "models/tdmcars/sl65amg.mdl", "scripts/vehicles/tdmcars/sl65amg.txt", 0.381 },
 	["Mercedes SLS AMG"] = { "models/tdmcars/mer_slsamg.mdl", "scripts/vehicles/tdmcars/slsamg.txt", 0.432 },
+	["MG Cyberster"] = { "models/tdmcars/cyberster.mdl", "scripts/vehicles/tdmcars/cyberster.txt", 0.437 },
 	["Mini Clubman"] = { "models/tdmcars/mini_clubman.mdl", "scripts/vehicles/tdmcars/miniclubman.txt", 0.348 },
 	["Mini Cooper 1965"] = { "models/tdmcars/cooper65.mdl", "scripts/vehicles/tdmcars/cooper65.txt", 0.330 },
 	["Mini Cooper S 2011"] = { "models/tdmcars/mini_coopers11.mdl", "scripts/vehicles/tdmcars/minicoopers11.txt", 0.356 },
@@ -1479,6 +1552,7 @@ AudioEngine.CAR_MODELS = {
 	["Scion tC"] = { "models/tdmcars/scion_tc.mdl", "scripts/vehicles/tdmcars/sciontc.txt", 0.368 },
 	["Scion xD"] = { "models/tdmcars/scion_xd.mdl", "scripts/vehicles/tdmcars/scionxd.txt", 0.361 },
 	["Shelby 1000"] = { "models/tdmcars/she_1000.mdl", "scripts/vehicles/tdmcars/she1000.txt", 0.460 },
+	["Skoda Octavia vRS Estate"] = { "models/tdmcars/octavia.mdl", "scripts/vehicles/tdmcars/octavia.txt", 0.406 },
 	["Subaru Impreza WRX STI"] = { "models/tdmcars/sub_wrxsti08.mdl", "scripts/vehicles/tdmcars/subimpreza08.txt", 0.381 },
 	["Subaru Legacy GT 2010"] = { "models/tdmcars/sub_legacygt10.mdl", "scripts/vehicles/tdmcars/subleggt10.txt", 0.386 },
 	["Subaru Legacy RS 1990"] = { "models/tdmcars/sub_legacyrs90.mdl", "scripts/vehicles/tdmcars/sublegrs90.txt", 0.381 },
@@ -1530,6 +1604,7 @@ AudioEngine.JOB_VEHICLES = {
 	{ "Ford F450 Ambulance", "Ford F450 Ambulance", "scripts/vehicles/perp2/f450_ambulance.txt", 0 },
 	{ "Ford Transit 2016 (Police)", "Ford Transit 2016 (Police)", "scripts/vehicles/jarheads/transit2016.txt", 0 },
 	{ "Ford Transit 2016 (Prisoner Transport)", "Ford Transit 2016 (Prisoner Transport)", "scripts/vehicles/tdmcars/2016transit.txt", 11 },
+	{ "Ford Transit High Roof", "Ford Transit High Roof", "scripts/vehicles/tdmcars/transit20.txt", 12 },   -- Paralake Parcel Service livery
 	{ "Land Rover Defender Fire", "Land Rover Defender", "scripts/vehicles/tdmcars/lrdefender_fire.txt", 11 },
 	{ "Land Rover Range Rover 2012 Police", "Land Rover Range Rover 2012", "scripts/vehicles/tdmcars/landrover12_cop.txt", 11 },
 	{ "Lenco BearCat", "Lenco BearCat", "scripts/vehicles/jarheads/bearcat.txt", 0 },

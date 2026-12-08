@@ -441,7 +441,7 @@ end)
 	be held from here: on a real server Source's write and ours both reached the clients and the
 	parts stuttered. So the server only picks the position, in steps so it's sent a few times a
 	second at most, and cl_engine sets the pose right before the car is drawn, like the tach needle.
-	Brake wings (AudioEngine.BRAKE_WINGS: P1, SLR) are moved here too, through bone manipulation.
+	Brake wings (AudioEngine.BRAKE_WINGS: P1, SLR, Regera) are moved here too, through bone manipulation.
 ]]
 local function glide(current, target, maxUp, maxDown)
 	return current + math.Clamp(target - current, -maxDown, maxUp)
@@ -467,13 +467,15 @@ local function updateBrakeWing(vehicle, brakeWingConfig, speedKmh, topSpeed, del
 	vehicle.audioBrakeHeldTime = braking and (vehicle.audioBrakeHeldTime or 0) + deltaTime or 0
 	local previewing = (vehicle.audioFlapShow or 0) > CurTime()   -- (wingflap preview)
 	local flapOn = vehicle.audioBrakeHeldTime >= AudioEngine.WING_BRAKE_HOLD or previewing
-	if brakeWingConfig.tuck then
+	if brakeWingConfig.tuck or brakeWingConfig.raise then
 		-- the wing rises out of its tucked place by the speed rules only (braking doesn't raise it),
-		-- and stays out until the flap has folded; the flap tilts only once the wing is all the way out
+		-- and stays out until the flap has folded; the flap tilts only once the wing is all the way out.
+		-- tuck: modelled raised, offset while stowed; raise: modelled stowed, offset while out
 		local flapRaised = (vehicle.audioFlapRaise or 0) > 0
 		local mainFraction = glide(vehicle.audioWingRaise or 0, (wingUp or previewing or flapRaised) and 1 or 0, deltaTime * AudioEngine.WING_MAIN_RATE, deltaTime * AudioEngine.WING_MAIN_RATE)
 		vehicle.audioWingRaise = mainFraction
-		for i, tuck in ipairs(brakeWingConfig.tuck) do manipulateBone(vehicle, "tuck" .. i, tuck.bone, 1 - mainFraction, tuck.pos, tuck.ang) end
+		for i, tuck in ipairs(brakeWingConfig.tuck or {}) do manipulateBone(vehicle, "tuck" .. i, tuck.bone, 1 - mainFraction, tuck.pos, tuck.ang) end
+		for i, raise in ipairs(brakeWingConfig.raise or {}) do manipulateBone(vehicle, "raise" .. i, raise.bone, mainFraction, raise.pos, raise.ang) end
 		flapOn = flapOn and mainFraction >= 1
 	end
 	local flapFraction = glide(vehicle.audioFlapRaise or 0, flapOn and 1 or 0, deltaTime * AudioEngine.WING_FLAP_RATE, deltaTime * AudioEngine.WING_FLAP_RATE * 0.5)
@@ -549,7 +551,7 @@ concommand.Add("audio_engine_wingflap", function(player)
 	local vehicle = tuneTarget(player)
 	local carConfig = vehicle and AudioEngine.GetCarConfig(vehicle)
 	if not (carConfig and carConfig.brakeWing) then
-		if IsValid(player) then player:PrintMessage(HUD_PRINTTALK, "[Audio Engine] sit in or look at a brake-wing car (P1, SLR)") end
+		if IsValid(player) then player:PrintMessage(HUD_PRINTTALK, "[Audio Engine] sit in or look at a brake-wing car (P1, SLR, Regera)") end
 		return
 	end
 	vehicle.audioFlapShow = CurTime() + 10

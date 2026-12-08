@@ -104,7 +104,7 @@ AudioEngine.BUILTIN_LIGHTS = {
 		{ position = Vector(117.92, 30.01, -10.62), normal = Vector(1, 0, -0), width = 5, height = 3, color = "red", side = -1, group = "i" },
 		{ position = Vector(117.92, 30.01, 10.98), normal = Vector(1, 0, -0), width = 5, height = 3, color = "red", side = 1, group = "i" },
 	} },
-	["models/sickness/truckfire.mdl"] = { bone = "car.body", lamps = {
+	["models/tdmcars/truckfire.mdl"] = { bone = "car.body", lamps = {
 		{ position = Vector(175.3, 99.87, 0.06), normal = Vector(0.98, 0.2, -0), width = 7, height = 4, color = "yellow", side = 0, group = "c" },
 		{ position = Vector(164.3, 99.87, 0.06), normal = Vector(-0.98, 0.2, -0), width = 7, height = 4, color = "yellow", side = 0, group = "c" },
 		{ position = Vector(175.3, 99.87, -12.54), normal = Vector(0.98, 0.2, -0), width = 7, height = 4, color = "yellow", side = -1, group = "i" },
@@ -132,7 +132,7 @@ AudioEngine.BUILTIN_LIGHTS = {
 		{ position = Vector(199.1, 44.27, -23.24), normal = Vector(1, 0, -0), width = 4, height = 8, color = "yellow", side = -1, group = "o" },
 		{ position = Vector(199.1, 44.27, 23.76), normal = Vector(1, 0, -0), width = 4, height = 8, color = "yellow", side = 1, group = "o" },
 	} },
-	["models/forest/f450_ambo.mdl"] = { bone = "Bone001", lamps = {
+	["models/tdmcars/f450_ambo.mdl"] = { bone = "Bone001", lamps = {
 		{ position = Vector(-35.5, 23.5, 95.6), normal = Vector(0, 0.99, 0.15), width = 8, height = 4.5, color = "red", side = -1, group = "o" },
 		{ position = Vector(-26, 23.5, 95.6), normal = Vector(0, 0.99, 0.15), width = 5, height = 4.5, color = "red", side = -1, group = "o" },
 		{ position = Vector(-21.6, 23.5, 95.6), normal = Vector(0, 0.99, 0.15), width = 5, height = 4.5, color = "white", side = -1, group = "o" },

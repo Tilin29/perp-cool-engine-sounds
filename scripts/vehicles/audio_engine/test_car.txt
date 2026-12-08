@@ -121,7 +121,10 @@
 		"min_speed_change"	"400"
 		"sound"			"ATV_impact_heavy"
 	}
-	"skid_lowfriction"	"ATV_skid_lowfriction"
-	"skid_normalfriction"	"ATV_skid_normalfriction"
-	"skid_highfriction"	"ATV_skid_highfriction"
+	// the TDM skid (most PERP scripts use it), so sh_perp's audio_engine_muteskid silences it on a car that
+	// fell back to this script (it was HL2's ATV_skid_*, never muted: new cars missing from a local copy of
+	// PERP's scripts screeched)
+	"skid_lowfriction"	"tdmcars_skid"
+	"skid_normalfriction"	"tdmcars_skid"
+	"skid_highfriction"	"tdmcars_skid"
 }

@@ -164,6 +164,14 @@ Kept up to date while working, so the next session can carry on from here.
   - Not done from section 1: the limiter's pops following the limiter's own irregular cuts (needs item 6's new limiter).
 - Next: items 3-6 need the new offline generator for the engine loops (not started). Its brief is sections 2.1-2.5;
   popgen.py's manifest reading / WAV writing / peak patching can be its start (same Python, same format).
+- 2026-12-08, five new cars on existing banks (no re-bake): Chiron Pur Sport on the Veyrons' W16, Regera on the P1's
+  v8h (turbo), Emira on the V6 + TVS blower, Cyberster on the Model S's EV, Octavia vRS Estate on the GTI's i4st.
+  The user: "We'll need a louder engine for the Chiron for sure". Measured (played level = file rms x trim), the W16
+  bank is as loud overall as the other big banks (-15..-19 dB per band) but ~5 dB darker over 250 Hz at the top
+  (-26 dB, the P1/918, R8 and Enzo banks -21..-22.5). For now runtime only: `CAR_LOUDNESS` engineVolume 1.3 + sound
+  level 95, turboVol 1.6; flat out the headroom ceiling (0.66) leaves the W16 only ~1 dB. For the generator, first in
+  line: the Chiron's own bank, brighter over 250 Hz and levelled hotter, at its real 6,900 rpm redline (a new sound
+  key and folder: a download for players). The Veyrons could share it.
 - Also uncommitted in the working tree, from an earlier session (not this work): `engineLoudness` in cl_engine.lua
   (load lift and cylinder gain) and its CLAUDE.md note.
 

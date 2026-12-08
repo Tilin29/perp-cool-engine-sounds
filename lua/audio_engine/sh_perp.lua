@@ -38,7 +38,9 @@ local muteScrapeConVar = CreateConVar("audio_engine_mutetyrescrape", "1", FCVAR_
 	"1 = silence the scrape of sliding tyres (glass bottle / dirt surface sounds; global)")
 
 -- the scrape sounds of the surface materials PERP's wheels slide and brake on
--- (glassbottle; slidingrubbertire / brakingrubbertire / snow, which all scrape as dirt)
+-- (glassbottle; slidingrubbertire / brakingrubbertire / snow, which scrape as dirt on rough ground. On ground
+-- with an audio roughness under 0.5 (tile, metal, ...) the rubber ones play Default.ScrapeSmooth instead,
+-- left unmuted: every default-material prop scrapes with it)
 AudioEngine.TYRE_SCRAPE_SOUNDS = { "GlassBottle.ScrapeRough", "GlassBottle.ScrapeSmooth", "Dirt.Scrape" }
 
 local CONTENT_PACKS = { "tdmcars", "jarheads", "perp2" }
@@ -115,6 +117,8 @@ local function collectSoundNames()
 	for _, carConfig in pairs(AudioEngine.Cars) do
 		if carConfig.script then collectStateSounds(carConfig.script, ourSounds, skidSounds) end
 	end
+	-- the skid of the fallback test script (a car whose PERP script isn't mounted spawns on it)
+	collectStateSounds("scripts/vehicles/audio_engine/test_car.txt", {}, skidSounds)
 
 	local muted, keptCount = {}, 0
 	for lowerName, name in pairs(ourSounds) do

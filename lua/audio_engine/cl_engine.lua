@@ -603,8 +603,9 @@ local function updateSound(car, deltaTime)
 	local bank, config, engineState, entity = car.bank, car.config, car.engineState, car.entity
 	if not bank or not bank.ready then return end
 
-	-- (rangeGain: fading out towards audio_engine_range, see updateCar)
-	local masterVolume = settings.volume * (config.volume or 1) * car.rangeGain
+	-- (rangeGain: fading out towards audio_engine_range, see updateCar; engineVolume: sh_carlist CAR_LOUDNESS,
+	-- the engine's own sounds only: road and wind below use config.volume alone)
+	local masterVolume = settings.volume * (config.volume or 1) * (config.engineVolume or 1) * car.rangeGain
 	-- parked (engine idling, standing, no keys, not your own car): only the engine's idle plays,
 	-- the extras (supercharger whine, turbo) fade out and stop
 	local idleOnly = car.parked
@@ -1257,7 +1258,7 @@ local function updateCar(car, deltaTime)
 	-- engine switched on / off by the server
 	local engineOn = entity:GetNW2Bool("audio_on", false)
 	if engineOn ~= car.lastEngineOn then
-		local oneShotVolume = settings.volume * (config.volume or 1) * (car.passbyGain or 1) * car.rangeGain
+		local oneShotVolume = settings.volume * (config.volume or 1) * (config.engineVolume or 1) * (car.passbyGain or 1) * car.rangeGain
 		if engineOn then
 			local sinceStarted = CurTime() - entity:GetNW2Float("audio_on_t", 0)
 			if car.firstUpdate or sinceStarted > 2 then
