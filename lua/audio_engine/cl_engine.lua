@@ -907,8 +907,9 @@ local function updateSound(car, deltaTime)
 		squared: a Rare or Occasional car crackles now and then, only a Frequent one bangs on most lifts.
 		POP_ONCE_PER_LIFT (the user's trial, 2026-11-27): a lift plays at most one pop instead of the
 		burble above: chance min(1, 1.4 P) (a rare-popping car stays rare), always 0.06-0.1 s after the lift, at least POP_MIN_GAP apart, a
-		random pop file at a random level and pitch; no odd pops on a long coast, none on the limiter; the
-		bang files (recorded: an anti-lag blat) play on a flat-out upshift, chance 0.4 + P. false = the burble.
+		random pop file at a random level and pitch; no odd pops on a long coast, none on the limiter.
+		false = the burble. The bang files (recorded: an anti-lag blat) are the upshift anti-lag below,
+		on its own list of cars (AudioEngine.CAR_ANTILAG), not the pops'.
 	]]
 	local popFrequency = config.profile.pops or 0
 	-- POP_GAIN: the level popgen.py levels the pops for (0.7 until the recorded pops: "too quiet", the user)
@@ -988,24 +989,31 @@ local function updateSound(car, deltaTime)
 		if not POP_ONCE_PER_LIFT and overrun and not car.nextPopTime and engineState.rpm > redline * 0.55 and math.random() < bigEventChance * 0.25 * deltaTime then
 			playPop(car, popVolume * (0.4 + 0.3 * math.random()), false)
 		end
-		-- upshift, flat out high in the revs: the anti-lag blat (the bang files; the user: "the antilag
-		-- when shifting", a DSG-upshift fart) on every one (the user: "100% of the time"; it was a chance,
-		-- 0.4 + P), at full level ("slightly louder": was 0.8-1); the burble mode keeps the old crack
-		if engineState.gear > (car.lastGear or 0) and (car.lastGear or 0) > 0 and engineState.shiftDirection == 1 and engineState.throttle > 0.8
-			and (car.lastRpm or 0) > redline * 0.75 then
-			if POP_ONCE_PER_LIFT then
-				if #bank.bangs > 0 then
-					playPop(car, popVolume, true, POP_ONCE_PITCH)
-					car.lastPopAt, car.antilagAt = now, now
-				end
-			elseif math.random() < bigEventChance * 0.6 then
-				playPop(car, popVolume * 0.8, popFrequency > 0.7 and math.random() < 0.3)
-			end
+		-- upshift, flat out high in the revs, burble mode only: a crack now and then (the one-pop mode's
+		-- upshift sound is the anti-lag blat below, on its own list of cars)
+		if not POP_ONCE_PER_LIFT and engineState.gear > (car.lastGear or 0) and (car.lastGear or 0) > 0 and engineState.shiftDirection == 1
+			and engineState.throttle > 0.8 and (car.lastRpm or 0) > redline * 0.75 and math.random() < bigEventChance * 0.6 then
+			playPop(car, popVolume * 0.8, popFrequency > 0.7 and math.random() < 0.3)
 		end
 		-- limiter (not in one-pop mode: a chance on every fuel cut, ~7 a second, was the popcorn when revving)
 		if not POP_ONCE_PER_LIFT and engineState.limiterEvent and math.random() < bigEventChance then
 			playPop(car, popVolume * 0.8, not POP_ONCE_PER_LIFT and popFrequency > 0.7 and math.random() < 0.25)
 		end
+	end
+	--[[
+		Anti-lag: the "DSG fart" on an upshift flat out high in the revs, the bang files (a recorded anti-lag
+		blat). Only the cars on sh_carlist's AudioEngine.CAR_ANTILAG (config.antiLag: dual-clutch / fast
+		automated gearboxes that cut the ignition on the shift, with a sports exhaust): on every car with
+		pops it made them all sound alike (the user). Independent of the pops (which are off for now).
+		On every such upshift (the user: "100% of the time"; it was a chance, 0.4 + P), at full level
+		("slightly louder": was 0.8-1); the engine's loops dip under it (ANTILAG_DIP).
+	]]
+	if config.antiLag and popVolume > 0 and #bank.bangs > 0 and engineState.on and engineState.phase == "run"
+		and engineState.gear > (car.lastGear or 0) and (car.lastGear or 0) > 0 and engineState.shiftDirection == 1
+		and engineState.throttle > 0.8 and (car.lastRpm or 0) > config.redline * 0.75 then
+		local now = RealTime()
+		playPop(car, popVolume, true, POP_ONCE_PITCH)
+		car.lastPopAt, car.antilagAt = now, now
 	end
 	car.lastRpm = engineState.rpm
 	car.lastThrottle = engineState.throttle
