@@ -60,5 +60,5 @@ def build(name, size, downloads, outPath):
         imageio.write_png(f'preview_{name}_{index}.png', w, h, [bytes(pixels[y * w * 4:(y + 1) * w * 4]) for y in range(h)])
 out = sys.argv[1]
 source = sys.argv[2] if len(sys.argv) > 2 else '.'
-build('large', 'led_large', source, out + '/leds_large.vtf')
+# (leds_large, the rebuilt bar's face lenses, went with the rebuild: PERP's bar maps the small lens on every cell)
 build('small', 'led_small', source, out + '/leds_small.vtf')

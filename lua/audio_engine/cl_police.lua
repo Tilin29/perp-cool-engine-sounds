@@ -6,18 +6,18 @@
 	side alternate rather than flash in step):
 	  CODE 2: slow wig-wag, the driver's outer modules and corners with the passenger's inner ones,
 	          then the other way round
-	  CODE 3: the same split as quad flashes, twice as fast, plus double flashes in the middle
+	  CODE 3: the same split as quad flashes, twice as fast, plus double flashes in the middle (built-in
+	          lamps only: PERP's bar has no centre lens)
 
 	Colours by the car's scheme (NW2 audio_lightscheme): police red / white / blue, fire red / yellow,
 	medical red / white, per side of the bar; built-in lamps keep their lens's own colour.
 
 	How a lit module shows:
-	  - the LED bar (AudioEngine.LIGHTBAR_LED_MODEL, in this addon): its lenses light
-	    themselves, all in its materials: the server sets the bar's skin for the car's scheme and
-	    mode (sv_police's AudioEngine.SetLights), whose lens materials run the pattern with Source's
-	    own VMT proxies. No Lua here; nothing is drawn over it.
-	  - PERP's original bar (the addon not installed): nothing drawn over it (the user: no overlaid
-	    colours), only the glow.
+	  - PERP's bar (AudioEngine.LIGHTBAR_CELLS): its LED cells light themselves, all in their
+	    materials: the server sets each cell's material for the car's scheme, mode and phase
+	    (sv_police's AudioEngine.SetLights, sh_police's AudioEngine.LightbarCellMaterial), which runs
+	    the pattern with Source's own VMT proxies. No Lua here; nothing is drawn over it (the user: no
+	    overlaid colours). An older PERP bar without cell materials gets only the glow.
 	  - the built-in lamps (AudioEngine.BUILTIN_LIGHTS, a car whose audio_lightbar is itself, placed
 	    by its body bone): their lenses are plain textures, so a lit one gets a drawn glowing quad.
 	  - the glow: one dynamic light per car (the nearest MAX_DLIGHT_CARS), in the colour flashing at
@@ -201,8 +201,9 @@ local function glowColor(entry, mode, phaseTime)
 
 		return nil
 	end
+	-- (a bar: no centre lens, so no centre glow)
 	for _, wanted in ipairs(GLOW_ORDER) do
-		if isLit(wanted, mode, phaseTime) then return entry.sides[wanted.side], wanted.side end
+		if wanted.side ~= 0 and isLit(wanted, mode, phaseTime) then return entry.sides[wanted.side], wanted.side end
 	end
 
 	return nil

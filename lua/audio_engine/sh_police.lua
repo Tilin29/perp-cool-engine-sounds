@@ -1,55 +1,62 @@
 --[[
 	Emergency lights. The marked police cars and the fire and medical job vehicles
-	(AudioEngine.JOB_VEHICLES entries named here) get PERP's lightbar
-	(models/perpheads/props/police_lightbar.mdl) on the roof and spawn in their livery; the
-	ambulances and the fire truck have lights of their own in the model (AudioEngine.BUILTIN_LIGHTS), which
-	light up instead. The LEDs and lenses are plain textures, so the flashing is drawn by
-	cl_police.lua (glows on the lenses plus a dynamic light); sv_police.lua attaches the bar and
-	switches the lights.
+	(AudioEngine.JOB_VEHICLES entries named here) get PERP's light bar on the roof and spawn in their
+	livery; the ambulances and the fire truck have lights of their own in the model
+	(AudioEngine.BUILTIN_LIGHTS), which light up instead (cl_police.lua draws those). sv_police.lua
+	attaches the bar and switches the lights.
 
 	scheme: the colours and the siren's tones: "police" (red / white / blue, the default),
 	"fire" (red / yellow), "medical" (red / white). Networked as NW2 audio_lightscheme.
 
-	Lightbar model space: long axis X (-29.7..29.7), front +Y,
-	base at z 0, lenses z 3.3..5.0: the same way round as the TDM cars (nose +Y, -X the
-	driver's side), so it mounts unturned.
-
-	The bar is this addon's rebuild of it, models/perpheads/props/police_lightbar_leds.mdl
-	(materials/police_lightbar, dev/police_lightbar): the same body, every LED lens on its own
-	material, and the flashing done by its materials: the bar's skin (AudioEngine.LightbarSkin, set
-	by the server) swaps each lens to a material whose VMT proxies run its CODE 2 / CODE 3 pattern.
+	The bar: PERP's, models/perpheads/props/police_lightbar.mdl (PERPHeads content, workshop 2897742669,
+	required). Model space: long axis X (-29.7..29.7), front +Y, base at z 0, lenses z 3.3..5.0: the
+	same way round as the TDM cars (nose +Y, -X the driver's side), so it mounts unturned. Since
+	2026-12 every LED cell is its own material, materials/models/jarheads/props/police_lightbar/
+	led_<l|r>_<f|r|s>_<n>.vmt (L = -X, the driver's side; F front, R rear: n 1..4 out from the middle;
+	S the rounded end: 1 front corner, 2 end, 3 rear corner; PERP's LIGHTBAR_CELLS has their
+	positions). PERP's are plain textures (its gamemode lights them from Lua); the server puts this
+	addon's flashing materials (materials/police_lightbar/flash_small_*, dev/police_lightbar) on the
+	cells with SetSubMaterial (AudioEngine.LightbarCellMaterial, on a mode change only), whose VMT
+	proxies run the pattern. No centre lens. (This addon's own rebuild of the bar, lit by its skins,
+	was removed 2026-12-08.) An older PERP bar without the cell materials stays unlit.
 ]]
 local AudioEngine = AUDIO_ENGINE
 
-AudioEngine.LIGHTBAR_ORIGINAL_MODEL = "models/perpheads/props/police_lightbar.mdl"
-AudioEngine.LIGHTBAR_LED_MODEL = "models/perpheads/props/police_lightbar_leds.mdl"
--- the rebuild where it's installed (the server picks: it spawns the bar)
-AudioEngine.LIGHTBAR_MODEL = util.IsValidModel(AudioEngine.LIGHTBAR_LED_MODEL) and AudioEngine.LIGHTBAR_LED_MODEL or AudioEngine.LIGHTBAR_ORIGINAL_MODEL
+AudioEngine.LIGHTBAR_MODEL = "models/perpheads/props/police_lightbar.mdl"
+-- PERP's 2026-12 bar, a material per LED cell (one of its cell materials is on disk)
+AudioEngine.LIGHTBAR_CELLS = file.Exists("materials/models/jarheads/props/police_lightbar/led_l_f_1.vmt", "GAME")
 AudioEngine.LIGHTBAR_ANGLE = Angle(0, 0, 0)
 
--- spawn name (AudioEngine.JOB_VEHICLES) -> where the bar sits, in the car's model space: centre line,
--- just behind the windscreen, on the roof (measured from the meshes: highest painted surface, which
--- sits ~10.5 lower than in game on the TDM models: the 340i was fixed in game from 57.5 to 68.5)
--- bodygroups: by name, set on spawn (the Crown Vic shares its model with the taxi: no roof sign, no meter)
--- builtin: the model's own lights (AudioEngine.BUILTIN_LIGHTS), no bar
+--[[
+	spawn name (AudioEngine.JOB_VEHICLES) -> where the bar sits, in the car's model space. PERP's own
+	placement (2026-12-08, from its vehicle definitions): the car model's "vehicle_engine" attachment
+	+ VEHICLE.LightBarOffset (perpOffset here), angles 0. mount = that, with the attachment where the
+	model's idle pose puts it (the 340i raises its body bone 12 there: 68.5, what the user had set in
+	game). Read offline from the models (MDL reader, dev scratch); the old mounts were measured from
+	the meshes (+10.5 guessed from the 340i), five of them ~11.5 too high.
+	bodygroups: by name, set on spawn (the Crown Vic shares its model with the taxi: no roof sign, no meter)
+	builtin: the model's own lights (AudioEngine.BUILTIN_LIGHTS), no bar
+	PERP's bar colours (LightBarColors, its left = driver's side first): police blue / red, fire
+	yellow / red, medical white / red; ours are the other way round (driver's side red), not changed.
+]]
 AudioEngine.POLICE_VEHICLES = {
-	["BMW 340i Police"] = { mount = Vector(0, -11, 68.5) },
-	["BMW M5 E60 Police"] = { mount = Vector(0, -12, 72.5) },
-	["Dodge Charger 2012 Police"] = { mount = Vector(0, -16, 73.5) },
-	["Dodge Charger SRT-8 Police"] = { mount = Vector(0, -8, 68.5) },
-	["Ford Crown Victoria Police"] = { mount = Vector(0, -12, 70.5), bodygroups = { sign = 1, stuff = 1 } },
-	["Ford Transit 2016 (Police)"] = { mount = Vector(0, -8, 110) },
-	["Land Rover Range Rover 2012 Police"] = { mount = Vector(0, -24, 91.5) },
-	["Mercedes SL65 AMG Police"] = { mount = Vector(0, -16, 60.5) },
-	["Porsche Cayenne Turbo S Police"] = { mount = Vector(0, -24, 83) },
+	["BMW 340i Police"] = { mount = Vector(0, -8.52, 68.5), perpOffset = Vector(0, -100, 12.5) },
+	["BMW M5 E60 Police"] = { mount = Vector(0, -5, 71), perpOffset = Vector(0, -80, 41) },
+	["Dodge Charger 2012 Police"] = { mount = Vector(0, -3, 71.8), perpOffset = Vector(0, -88, 40) },
+	["Dodge Charger SRT-8 Police"] = { mount = Vector(0, 0, 67), perpOffset = Vector(0, -90, 27) },
+	["Ford Crown Victoria Police"] = { mount = Vector(0, 5, 69.5), perpOffset = Vector(0, -85, 29.5), bodygroups = { sign = 1, stuff = 1 } },
+	["Ford Transit 2016 (Police)"] = { mount = Vector(0, 0, 111.77), perpOffset = Vector(0, -100, 71) },
+	["Land Rover Range Rover 2012 Police"] = { mount = Vector(0, 0, 91), perpOffset = Vector(0, -70, 61) },
+	["Mercedes SL65 AMG Police"] = { mount = Vector(0, -17, 58), perpOffset = Vector(0, -90, 27) },
+	["Porsche Cayenne Turbo S Police"] = { mount = Vector(0, -10, 82.98), perpOffset = Vector(0, -90, 48) },
 	-- fire (the F350's own roof lights are amber clearance lights: it gets a bar behind them)
-	["Dodge RAM SRT10 Fire Rescue"] = { mount = Vector(0, -12, 98), scheme = "fire" },
-	["Ford F350 Fire Rescue"] = { mount = Vector(0, 8, 92.5), scheme = "fire" },
-	["Land Rover Defender Fire"] = { mount = Vector(0, -2, 115), scheme = "fire" },
+	["Dodge RAM SRT10 Fire Rescue"] = { mount = Vector(0, -5, 85.5), perpOffset = Vector(0, -90, 45.5), scheme = "fire" },
+	["Ford F350 Fire Rescue"] = { mount = Vector(0, 10, 80.5), perpOffset = Vector(0, -90, 40.5), scheme = "fire" },
+	["Land Rover Defender Fire"] = { mount = Vector(0.21, 0.59, 103.71), perpOffset = Vector(-37, -18, -8), scheme = "fire" },
 	["Fire Truck"] = { builtin = true, scheme = "fire" },
 	-- medical
-	["Audi RS4 Avant First Responder"] = { mount = Vector(0, -6, 80), scheme = "medical" },
-	["Toyota Prius Medic"] = { mount = Vector(0, -12, 83.5), scheme = "medical" },
+	["Audi RS4 Avant First Responder"] = { mount = Vector(0, -15, 69), perpOffset = Vector(0, -105, 39), scheme = "medical" },
+	["Toyota Prius Medic"] = { mount = Vector(0, -5, 72), perpOffset = Vector(0, -95, 42), scheme = "medical" },
 	["Ambulance"] = { builtin = true, scheme = "medical" },
 	["Ford F450 Ambulance"] = { builtin = true, scheme = "medical" },
 }
@@ -178,12 +185,10 @@ end
 AudioEngine.LIGHT_MODES = { "CODE 2", "CODE 3" }
 
 --[[
-	The LED bar's skins (dev/police_lightbar/make_vmts.py writes them): 0 = unlit, then per scheme in
-	LIGHTBAR_SKIN_SCHEMES, per light mode (CODE 2, CODE 3), per phase (0, 1). Phase 1 runs the pattern
-	half a period later (cars side by side alternate instead of flashing together): the car's
-	EntIndex picks it, and cl_police's drawn lights and glow follow the same (AudioEngine.LightPhaseTime).
+	Phase: half the cars run their pattern half a period later (cars side by side alternate rather
+	than flash together): the car's EntIndex picks it. The cell materials (the other wig-wag half's
+	material) and cl_police's drawn lights, glow and the HUD all follow it (AudioEngine.LightPhaseTime).
 ]]
-AudioEngine.LIGHTBAR_SKIN_SCHEMES = { "police", "fire", "medical" }
 AudioEngine.LIGHT_PERIODS = { 1.2, 0.5 }   -- CODE 2, CODE 3 (cl_police's CODE2 / CODE3, the VMTs' timings)
 
 function AudioEngine.LightPhase(vehicle)
@@ -197,46 +202,32 @@ function AudioEngine.LightPhaseTime(vehicle, mode)
 	return CurTime() + period / 2
 end
 
-function AudioEngine.LightbarSkin(vehicle, mode)
-	if mode < 1 or mode > #AudioEngine.LIGHT_MODES then return 0 end
-	local schemeIndex = 1
-	local scheme = vehicle:GetNW2String("audio_lightscheme", "police")
-	for index, name in ipairs(AudioEngine.LIGHTBAR_SKIN_SCHEMES) do
-		if name == scheme then schemeIndex = index end
-	end
-
-	return 1 + ((schemeIndex - 1) * #AudioEngine.LIGHT_MODES + (mode - 1)) * 2 + AudioEngine.LightPhase(vehicle)
-end
-
 --[[
-	LED modules of the bar, in its model space (front +Y, -X the driver's side): position = lens
-	centre, normal = outward, width. group: o outer, i inner, c centre, k corner; side -1 = driver's
-	side (red), 1 = passenger's side (blue), 0 = centre (white). lens = the module's own material on
-	the LED model (police_lightbar/lens_<lens>); only the front face has a centre lens (the rear's
-	centre module has none: nil).
-	(The LED rebuild is the original's mesh turned +90 deg about Z: mesh (x, y) -> model (-y, x). It was
-	first built turned -90, as the original seemed to be drawn, and sat back to front on the cars, the
-	user: so PERP's original bar, the fallback without the addon, may sit back to front too.)
+	PERP's bar (AudioEngine.LIGHTBAR_CELLS): the flashing material for one of its LED cells (the pattern
+	the removed rebuild's skins gave its lenses): the driver's side red, the passenger's side the
+	scheme's colour; cells 1-2 of a face (inner) and 3-4 (outer) flash in opposite wig-wag halves, the
+	end cells (S) with the outer ones; phase 0: driver inner b, outer a, end a, the passenger's the other
+	way round; phase 1 swapped. cl_police's isLit is the same pattern (dev/police_lightbar/check_cells.js).
+	Every cell maps its whole texture (UV 0..1), so the lens's frames fit. nil = unlit (PERP's own).
+	cell: the material's name, led_<l|r>_<f|r|s>_<n> (any case).
 ]]
-local MODULE_HEIGHT = 4.15
-local function lightbarModule(x, y, normalX, normalY, width, group, side, lens)
-	return { position = Vector(x, y, MODULE_HEIGHT), normal = Vector(normalX, normalY, 0), width = width, group = group, side = side, lens = lens }
+local PASSENGER_COLORS = { police = "blue", fire = "yellow", medical = "white" }
+
+function AudioEngine.LightbarCellMaterial(vehicle, mode, cell)
+	if mode < 1 or mode > #AudioEngine.LIGHT_MODES then return nil end
+	local side, face, number = string.match(string.lower(cell), "led_([lr])_([frs])_(%d)$")
+	if not side then return nil end
+	local driver = side == "l"
+	local first   -- the cell's half of the wig-wag in phase 0
+	if face == "s" then
+		first = driver
+	elseif tonumber(number) <= 2 then
+		first = not driver
+	else
+		first = driver
+	end
+	if AudioEngine.LightPhase(vehicle) == 1 then first = not first end
+	local color = driver and "red" or (PASSENGER_COLORS[vehicle:GetNW2String("audio_lightscheme", "police")] or "blue")
+	return "police_lightbar/flash_small_" .. color .. "_code" .. (mode + 1) .. "_" .. (first and "a" or "b")
 end
 
-local SIDE_NAMES = { [-1] = "driver", [1] = "passenger" }
-AudioEngine.LIGHTBAR_MODULES = {}
-for _, faceSide in ipairs({ 1, -1 }) do
-	local faceY = 7.6 * faceSide
-	local face = faceSide > 0 and "front" or "rear"
-	table.insert(AudioEngine.LIGHTBAR_MODULES, lightbarModule(0, faceY, 0, faceSide, 10, "c", 0, faceSide > 0 and "front_centre" or nil))
-	for _, side in ipairs({ -1, 1 }) do
-		table.insert(AudioEngine.LIGHTBAR_MODULES, lightbarModule(10 * side, faceY, 0, faceSide, 9.5, "i", side, face .. "_" .. SIDE_NAMES[side] .. "_inner"))
-		table.insert(AudioEngine.LIGHTBAR_MODULES, lightbarModule(19.35 * side, faceY, 0, faceSide, 9, "o", side, face .. "_" .. SIDE_NAMES[side] .. "_outer"))
-	end
-end
-for _, side in ipairs({ -1, 1 }) do
-	local corner = "corner_" .. SIDE_NAMES[side]
-	table.insert(AudioEngine.LIGHTBAR_MODULES, lightbarModule(26.7 * side, 5.2, 0.7 * side, 0.71, 4.9, "k", side, corner .. "_front"))
-	table.insert(AudioEngine.LIGHTBAR_MODULES, lightbarModule(29.6 * side, -1, side, 0.05, 5, "k", side, corner .. "_side"))
-	table.insert(AudioEngine.LIGHTBAR_MODULES, lightbarModule(26.6 * side, -6.2, 0.48 * side, -0.88, 4.8, "k", side, corner .. "_rear"))
-end

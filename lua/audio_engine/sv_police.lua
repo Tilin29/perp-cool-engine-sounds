@@ -67,24 +67,33 @@ end)
 -- lua refresh: cars already out there
 for _, vehicle in ipairs(ents.FindByClass("prop_vehicle_jeep")) do setupPolice(vehicle) end
 
--- which bar the cars get: the LED one (this addon's models/ and materials/), PERP's original if it's missing
-if AudioEngine.LIGHTBAR_MODEL == AudioEngine.LIGHTBAR_LED_MODEL then
-	MsgN("[Audio Engine] light bars: ", AudioEngine.LIGHTBAR_MODEL, " (lenses lit by its skins)")
+-- the bar's LED cells are lit only on PERP's 2026-12 bar (sh_police: AudioEngine.LIGHTBAR_CELLS)
+if AudioEngine.LIGHTBAR_CELLS then
+	MsgN("[Audio Engine] light bars: ", AudioEngine.LIGHTBAR_MODEL, " (its LED cells lit with this addon's flashing materials)")
 else
-	-- (not on disk = the addon isn't mounted; on disk but not valid = the game couldn't load the model)
-	local reason = file.Exists(AudioEngine.LIGHTBAR_LED_MODEL, "GAME")
-		and " is there but the game won't load it"
-		or " isn't mounted: this addon's models/ folder is missing"
-	MsgN("[Audio Engine] light bars: ", AudioEngine.LIGHTBAR_MODEL, " (", AudioEngine.LIGHTBAR_LED_MODEL, reason, ")")
+	MsgN("[Audio Engine] light bars: ", AudioEngine.LIGHTBAR_MODEL, " stays unlit: it isn't PERPHeads' 2026-12 bar (no LED cell materials)")
 end
 
--- a car's light mode (0 off, 1 CODE 2, 2 CODE 3) and, on the LED bar, its skin: the flashing itself
--- runs in the skin's materials (sh_police's AudioEngine.LightbarSkin)
+-- PERP's bar: its LED cells' material indices (SetSubMaterial's), by cell name; looked up once per bar
+local function lightbarCells(lightbar)
+	if lightbar.audioLightbarCells then return lightbar.audioLightbarCells end
+	local cells = {}
+	for index, material in ipairs(lightbar:GetMaterials()) do
+		if string.match(string.lower(material), "led_[lr]_[frs]_%d$") then cells[#cells + 1] = { index = index - 1, name = material } end
+	end
+	lightbar.audioLightbarCells = cells
+	return cells
+end
+
+-- a car's light mode (0 off, 1 CODE 2, 2 CODE 3) and the bar's cell materials for it (sh_police's
+-- AudioEngine.LightbarCellMaterial): the flashing itself runs in the materials' VMTs. Sub-materials are
+-- networked: set on a change only
 function AudioEngine.SetLights(vehicle, mode)
 	vehicle:SetNW2Int("audio_lights", mode)
 	local lightbar = vehicle.audioLightbar
-	if IsValid(lightbar) and lightbar ~= vehicle and string.lower(lightbar:GetModel() or "") == AudioEngine.LIGHTBAR_LED_MODEL then
-		lightbar:SetSkin(AudioEngine.LightbarSkin(vehicle, mode))
+	if not AudioEngine.LIGHTBAR_CELLS or not IsValid(lightbar) or lightbar == vehicle then return end
+	for _, cell in ipairs(lightbarCells(lightbar)) do
+		lightbar:SetSubMaterial(cell.index, AudioEngine.LightbarCellMaterial(vehicle, mode, cell.name) or "")
 	end
 end
 
