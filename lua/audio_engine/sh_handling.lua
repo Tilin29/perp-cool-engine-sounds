@@ -111,6 +111,18 @@ local HANDLING_DEFAULTS = {
 	impactSpeed = 120,      -- inches/s of velocity change in one collision that counts
 	impactHold = 0.35,      -- s fully off
 	impactEase = 0.5,       -- s back to full
+	-- touching another car (any contact, not only a hit over impactSpeed): Source's physics does
+	-- the pushing, the model keeps only carContactShare (enough to steer away in a scrape). Held
+	-- on every tick it pressed the cars' corners into each other until the hulls overlapped
+	carContactShare = 0.25, -- x the model while touching
+	carContactHold = 0.15,  -- s after the last contact
+	carContactEase = 0.4,   -- s back to full
+	-- overlapping cars (sv_car_contact, every car, model on or off): pushed apart along the shallowest
+	-- axis of their boxes. Source's own rescue push is too weak at 22 tick: overlapped, cars drove
+	-- through each other
+	separateSkin = 4,       -- inches of box overlap left alone (the boxes overlap when the hulls just touch)
+	separateRate = 8,       -- per second: separating speed per inch of overlap past the skin
+	separateMax = 3,        -- m/s at most
 }
 -- the same table over a Lua refresh (cars hold it through Handling.SettingsFor), set to this file's
 -- values on every load; values tuned live in the debug menu are put back on top by it

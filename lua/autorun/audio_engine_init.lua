@@ -16,6 +16,7 @@ for _, fileName in ipairs(sharedFiles) do include(folder .. fileName) end
 if SERVER then
 	include(folder .. "sv_perp_physics.lua")   -- generated: PERP's base-script physics per car
 	include(folder .. "sv_handling.lua")
+	include(folder .. "sv_car_contact.lua")
 	include(folder .. "sv_engine.lua")
 	include(folder .. "sv_cruise.lua")
 	include(folder .. "sv_police.lua")
