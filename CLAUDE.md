@@ -76,20 +76,20 @@ What real engines and pops measure like against ours, and the targets for the ne
   `AudioPerpScript` picks the fallback physics). Door soundscripts are never muted. `AudioEngine.PERP_SCRIPT_UNUSED`: model-less scripts ignored.
 - Emergency lights: `sh_police.lua` (`AudioEngine.POLICE_VEHICLES` = the 9 marked police job vehicles + fire (RAM SRT10, F350 Fire Rescue:
   its own roof lights are amber, so it gets a bar too, Defender, Fire Truck) and medical (RS4 Avant, Prius, Ambulance, F450 Ambulance)
-  by spawn name: roof `mount` in the car's model space, measured from the meshes (mesh tops sit ~10.5 under the game's on TDM models:
+  by spawn name: roof `mount` in the car's model space = PERP's own placement (2026-12-08): the model's `vehicle_engine` attachment in its idle pose
+  + PERP's `VEHICLE.LightBarOffset` (kept as `perpOffset`), read offline from the models (the 340i's idle pose raises its body 12: 68.5, the height
+  the user had set in game; five of the old mesh-measured mounts, RAM, F350, Defender, RS4, Prius, were ~11.5 too high). (Was: measured from the meshes, mesh tops ~10.5 under the game's:
   the user fixed the 340i 57.5 -> 68.5; the new mounts have +10.5 and may need nudging, `lua_run ... GetNW2Entity("audio_lightbar"):SetLocalPos`),
   + `bodygroups`, `scheme` police / fire (red, yellow) / medical (red, white), NW2 `audio_lightscheme`; `builtin` = no bar,
   the model's own lamps `AudioEngine.BUILTIN_LIGHTS[model]` { bone, lamps { pos, n, w, h, color, side, group } } in the body bone's space
   (GTA IV ports turn car.body 90 deg; drawn through `GetBoneMatrix`), picked from the lens material's vertices and texture colours
-  with an MDL/VVD reader (headlights, tail lights, indicators left out); such a car is its own NW2 `audio_lightbar`; `AudioEngine.POLICE_BY_SCRIPT` from `AudioEngine.JOB_VEHICLES`; `AudioEngine.LIGHTBAR_MODULES` = the LED
-  lenses of `models/perpheads/props/police_lightbar.mdl`, workshop 2897742669 (its textures live in that item's content.gma under
-  materials/models/jarheads/props/police_lightbar/; copies of the 6 the bar uses and an LED rebuild of it are in this
-  addon (see "Police lightbar" below)): model space long axis X, front +Y like the cars, so `AudioEngine.LIGHTBAR_ANGLE` 0; its mesh is in a root bone
-  turned -90 deg, which `module()` undoes; -X driver's side, red; +X blue; centre white). `sv_police.lua`: on spawn (script, or the
+  with an MDL/VVD reader (headlights, tail lights, indicators left out); such a car is its own NW2 `audio_lightbar`; `AudioEngine.POLICE_BY_SCRIPT` from `AudioEngine.JOB_VEHICLES`; the bar = PERP's `models/perpheads/props/police_lightbar.mdl`
+  (PERPHeads content, workshop 2897742669, required; see "Police lightbar" below): model space long axis X, front +Y like the cars, so
+  `AudioEngine.LIGHTBAR_ANGLE` 0; -X driver's side, red; +X blue). `sv_police.lua`: on spawn (script, or the
   spawn entry's `AudioPerpScript`) sets the livery skin (11; Crown Vic police 12, its 11 is the taxi; Transit has one skin), hides the
   Crown Vic's taxi sign/meter, parents a `prop_dynamic` bar (NW2 `audio_lightbar`); `audio_engine_lights [0-2]` (driver only) steps
-  off / CODE 2 / CODE 3 (NW2 `audio_lights`). `cl_police.lua`: the LED bar (this addon's) lights its own lenses (its skin's
-  VMTs); nothing is drawn over a bar any more, PERP's original included (the user: no overlaid colours); built-in lamps still get a drawn
+  off / CODE 2 / CODE 3 (NW2 `audio_lights`). `cl_police.lua`: the bar's LED cells light themselves (the flash
+  materials the server sets on them); nothing is drawn over a bar (the user: no overlaid colours); built-in lamps still get a drawn
   additive lens quad per lit module; sv_police prints which bar model is in use at load; the glow
   is one dynamic light per car (the nearest `MAX_DLIGHT_CARS` 8) in the colour flashing then, over the side it flashes on (the user:
   `BAR_LIGHT_OFFSETS` x -22 driver's / +22 passenger's / front centre; built-in lamps: that side's lamps' middle), colours `COLORS` = the lit
@@ -428,32 +428,25 @@ once `AUDIO_ENGINE.RegisterCar` exists (autorun goes in name order, else at Init
 The core never names it. The dev harnesses still use it as their test car: they dofile sh_car.lua after sh_config.
 `dev/baker/check_syntax.js` also compiles `addons/*/lua`.
 
-## Police lightbar (in this addon)
-The light bar's files are part of this addon (`models/`, `materials/`; the user: no separate addon, no install step), mounted with it:
-`models/perpheads/props/police_lightbar_leds.mdl`, `materials/police_lightbar/` (lens / flash VMTs, `leds_large` / `leds_small` VTFs) and
-`materials/models/jarheads/props/police_lightbar/` (the repaintable copies). Tools: `dev/police_lightbar/` (README there).
-- The rebuild `models/perpheads/props/police_lightbar_leds.mdl`: PERP's bar (workshop 2897742669) body only, every LED lens on its own
-  material `materials/police_lightbar/lens_<face>_<side>_<inner|outer>` / `lens_front_centre` / `lens_corner_<side>_<front|side|rear>`
-  (15; only the front face has a centre lens), so each lens can be lit by itself. In the original all lenses shared 2 materials (`LEDs` /
-  `LEDs2`) and every lens quad mapped the whole texture (UV 0..1): no texture could light them separately. Made by our own decompiler
-  (`dev/police_lightbar/`, README there; no Crowbar): SMD = the mesh as stored, which studiomdl's `$staticprop` turns +90: model = mesh (x, y) ->
-  (-y, x), front +Y like the cars. The first build was turned -90 (as the original seemed to be drawn: its message board at the rear) and
-  sat back to front on the cars in game (the user), so PERP's original bar (the fallback) may sit back to front too; wound for studiomdl; checked against the original's mesh turned +90 (`verify.py`): all 608 triangles in place,
-  same winding, same uvs, every lens within 0.5 of sh_police's module table (written in model space now). Left out (unused by us): screen bodygroups, 11 message skins, the screen bone, screenflip.
-  `AudioEngine.LIGHTBAR_MODEL` = it when `util.IsValidModel`, else the original (`LIGHTBAR_ORIGINAL_MODEL`).
-- The lenses light themselves, in VMTs (the user: not Lua; a Lua material proxy was tried first): `materials/police_lightbar/leds_large.vtf`
-  (faces) / `leds_small.vtf` (corners) have 5 frames (0 unlit, 1 red, 2 white, 3 blue, 4 yellow; the user's PNGs, `dev/police_lightbar/make_vtf.py`),
-  lit frames' alpha = the `$selfillum` mask. The model's 13 skins (`$texturegroup`, `make_vmts.py`): 0 unlit, then police / fire / medical x
-  CODE 2 / CODE 3 x phase 0 / 1, each lens on a `flash_<size>_<colour>_<code>_<a|b|c>` VMT whose Source proxies (CurrentTime, Add, WrapMinMax,
-  LessOrEqual) run its pattern into `$frame`. The server sets the skin with the mode: `AudioEngine.SetLights(vehicle, mode)` (sv_police; every
-  `audio_lights` change goes through it), `AudioEngine.LightbarSkin` (sh_police). Phase = EntIndex % 2, half a period later
-  (`AudioEngine.LightPhaseTime`, which cl_police's drawn lights, glow and the HUD's `PoliceSideLit` use too): neighbours alternate. It was 4
-  offsets of 0.37 s, but studiomdl caps a model at 64 materials (4 needed 121; 2 = a/b swapped, 51). `check_vmts.py` simulates the proxies
-  against cl_police's `isLit`: 0 differences. Nothing is drawn over this bar.
-- Copies of the bar's 6 VTFs at their original path `materials/models/jarheads/props/police_lightbar/` (housing, housing_nrm, housing_exp,
-  led_small, led_large, plastic) for the user to repaint: they replace the workshop's by path (the lens VMTs use led_small / led_large).
-  Not yet confirmed in game that the addon's copy wins over the workshop item's.
-- Players need this addon's content (workshop) to see any of it; without the model the cars get PERP's original bar, unlit.
+## Police lightbar
+The bar is PERP's, `models/perpheads/props/police_lightbar.mdl` (PERPHeads content, workshop 2897742669: required, the user), referenced
+from its content. Since its 2026-12 update every LED cell is its own material (`led_<l|r>_<f|r|s>_<n>`: L = -X the driver's side, F front /
+R rear n 1..4 from the middle, S the rounded end 1..3; plain VMTs, PERP lights them from Lua: `VehicleMaterials` + `LIGHTBAR_CELLS` /
+`LIGHTBAR_PATTERNS` in its gamemode, which also has their positions and normals). `AudioEngine.LIGHTBAR_CELLS` = that bar is there.
+- The cells light themselves, in VMTs (the user: not Lua; a Lua material proxy was tried first): the server puts this addon's
+  `materials/police_lightbar/flash_small_<colour>_<code2|code3>_<a|b>.vmt` on each cell (`AudioEngine.LightbarCellMaterial` in sh_police,
+  `AudioEngine.SetLights` in sv_police: `SetSubMaterial`, networked, set on a mode change only; every `audio_lights` change goes through it),
+  whose Source proxies (CurrentTime, Add, WrapMinMax, LessOrEqual) run the pattern into `$frame` of `leds_small.vtf` (5 frames: 0 unlit,
+  1 red, 2 white, 3 blue, 4 yellow; the user's PNGs; lit frames' alpha = the `$selfillum` mask; every cell maps it whole, UV 0..1).
+  Driver's side red, passenger's the scheme's (blue / yellow / white); cells 1-2 and 3-4 of a face in opposite wig-wag halves, the ends with
+  3-4. Phase = EntIndex % 2, half a period later (`AudioEngine.LightPhaseTime`, which cl_police's drawn lights, glow and the HUD's
+  `PoliceSideLit` use too): neighbours alternate. No centre lens: no CODE 3 centre double flash on a bar (the glow skips it).
+  `dev/police_lightbar/` (README): `make_vtf.py`, `make_vmts.py`, `check_cells.js` (the real Lua + the VMTs' proxies against cl_police's
+  `isLit`, 126,720 cell frames: 0 differences). Nothing is drawn over the bar. An older PERP bar without cell materials stays unlit.
+- PERP's colours differ: its left (driver's) side blue, right red (fire yellow / red, medical white / red); ours not changed.
+- Until 2026-12-08 this addon shipped its own rebuild of the old bar (`police_lightbar_leds.mdl`, lenses lit by its skins, our own
+  decompiler + studiomdl QC) and repaint copies of the bar's VTFs at PERP's paths (by then the old led_small / led_large, covering PERP's
+  new ones): removed once PERP's bar had a cell material each (git history has them).
 
 ## Police siren (separate module, may not stay)
 Own loader `lua/autorun/police_siren_init.lua`, files in `lua/police_siren/`, studio in `dev/siren_studio/`: delete those three
