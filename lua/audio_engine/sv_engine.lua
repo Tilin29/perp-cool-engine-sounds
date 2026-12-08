@@ -144,8 +144,13 @@ local function track(entity)
 	captureBase(entity)
 	-- after a lua refresh, a car that is already running stays drivable
 	if entity.audioDrivable == nil then entity.audioDrivable = entity:GetNW2Bool("audio_on", false) end
-	-- the parking brake starts off: a new car rolls (released for a while, Source spawns it braked)
-	entity.audioParkReleaseUntil = CurTime() + 1
+	-- a new car spawns with the parking brake on (the user; it started released and rolled); after a
+	-- lua refresh a car keeps what it had. Source spawns a jeep braked too
+	if entity.audioParkBrake == nil then
+		entity.audioParkBrake = true
+		entity:SetNW2Bool("audio_parkbrake", true)
+		if entity.SetHandbrake then entity:SetHandbrake(true) end
+	end
 	local profile = AudioEngine.DecodeProfile(entity:GetNW2String("audio_prof", ""))
 	if profile then AudioEngine.ApplyPerformance(entity, profile) end
 end
@@ -212,7 +217,7 @@ end
 	  * Off, the car is in neutral: it rolls (downhill, pushed). Engine running and driven, Space is
 	    Source's own handbrake as ever.
 	  * Getting in always sets it off (the user's rule).
-	Off is the default: a car nobody has got into rolls too.
+	  * A new car spawns with it on (the user, 2026-12-08: it used to start released and roll away).
 	Source brakes a car with nobody on the pedals (vphysics CVehicleController::Update): throttle 0,
 	brake 0 and no handbrake becomes brake 0.1, ~0.2 g against the wheels' turning, its sign
 	flipping at a standstill, so it holds a car on most slopes and against pushing (the user: the
@@ -220,11 +225,18 @@ end
 	(COAST_THROTTLE, ~10 N) the way it rolls, which skips that brake; against the roll it would lock
 	the wheels (Source's "overcome gravity" hack, over 5 in/s). Getting out, Source also puts the
 	handbrake on (ExitVehicle -> TurnOff -> ResetControls), after the hook: a released driverless car
-	is set every tick for PARK_RELEASE_SECONDS after spawning / getting out and while its physics
-	are awake (rolling, pushed); asleep the controls stay as they were last set
+	is set every tick for PARK_RELEASE_SECONDS after getting out and while its physics are awake
+	(rolling, pushed); asleep the controls stay as they were last set.
+	Skipping Source's brake left nothing slowing a released car (and the coast throttle kept nudging
+	it along its roll): it rolled on and on, "as if weightless" (the user). So a released car nobody
+	drives gets a rolling resistance, AudioEngine.PARK_ROLL_DECEL m/s2 against its speed along its
+	nose (more than a real car's ~0.15 in neutral, under Source's ~2 with nobody on the pedals): a push
+	or a gentle slope dies out in a few metres, a slope over ~3.5 deg still rolls it.
 ]]
 local PARK_RELEASE_SECONDS = 1
 local COAST_THROTTLE = 0.001
+AudioEngine.PARK_ROLL_DECEL = 0.6
+local INCHES_PER_METRE = 39.37
 
 -- which way the car rolls, by Source's own sign (+ forward); 0 when it can't be read
 local function rollingSign(vehicle)
@@ -252,19 +264,31 @@ local function applyParkBrake(vehicle, on)
 	if vehicle.SetThrottle then vehicle:SetThrottle(on and 0 or COAST_THROTTLE * rollingSign(vehicle)) end
 end
 
+-- a released car's rolling resistance: its speed along its nose taken down by PARK_ROLL_DECEL (never
+-- past a standstill; sideways is the tyres' job)
+local function rollingResistance(vehicle, physics, deltaTime)
+	local velocity = physics:GetVelocity()
+	local forward = vehicle:LocalToWorld(AudioEngine.CarGeometry(vehicle).forward) - vehicle:GetPos()
+	local alongNose = velocity:Dot(forward)
+	if alongNose == 0 then return end
+	local change = math.min(math.abs(alongNose), AudioEngine.PARK_ROLL_DECEL * INCHES_PER_METRE * deltaTime)
+	physics:AddVelocity(forward * (alongNose > 0 and -change or change))
+end
+
 -- a released car nobody drives (see above)
-local function releaseDriverless(vehicle)
+local function releaseDriverless(vehicle, deltaTime)
 	local physics = vehicle:GetPhysicsObject()
 	local awake = IsValid(physics) and not physics:IsAsleep()
 	if not awake and CurTime() > (vehicle.audioParkReleaseUntil or 0) then return end
 	applyParkBrake(vehicle, false)
 	if IsValid(physics) and not awake then physics:Wake() end
+	if awake then rollingResistance(vehicle, physics, deltaTime) end
 end
 
-local function updateParkBrake(vehicle, driver)
+local function updateParkBrake(vehicle, driver, deltaTime)
 	if not IsValid(driver) then
 		vehicle.audioParkSpace, vehicle.audioParkWasDrivable = nil, nil
-		if not parkBrakeOf(vehicle) then releaseDriverless(vehicle) end
+		if not parkBrakeOf(vehicle) then releaseDriverless(vehicle, deltaTime) end
 		return
 	end
 	local space = driver:KeyDown(IN_JUMP)
@@ -406,7 +430,7 @@ hook.Add("Think", "audio_engine", function()
 				local succeeded, engineEnabled = pcall(vehicle.IsEngineEnabled, vehicle)
 				if succeeded and engineEnabled ~= wantEnabled then setDrivable(vehicle, wantEnabled) end
 			end
-			updateParkBrake(vehicle, driver)
+			updateParkBrake(vehicle, driver, FrameTime())
 		end
 	end
 end)
