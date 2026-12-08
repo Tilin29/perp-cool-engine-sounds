@@ -321,6 +321,29 @@ AudioEngine.CAR_POPS = {
 }
 
 --[[
+	Anti-lag on upshifts (the "DSG fart": cl_engine plays the bank's bang files, a recorded anti-lag
+	blat, on every flat-out upshift over 0.75 x redline). Separate from the pops above (2026-12-08):
+	on every car with pops (87) it made them all sound alike (the user). Only cars that really make
+	it: a dual-clutch or fast automated gearbox that cuts the ignition on the shift, with a sports
+	exhaust. Left out: manuals, torque-converter automatics, the Regera (no gearbox), the GT-R (its
+	gearbox whines instead), the Bugattis (their upshift is the blow-off). Runtime only: no re-bake.
+]]
+AudioEngine.CAR_ANTILAG = {}
+for _, name in ipairs({
+	-- VW group DSG / S tronic
+	"Volkswagen Golf GTI 2014", "Skoda Octavia vRS Estate", "Volkswagen Scirocco GT", "Audi TT 2007",
+	"Audi RS4 Avant", "Audi R8 Plus",
+	-- AMG Speedshift DCT / MCT, BMW M DCT
+	"Mercedes SLS AMG", "Mercedes E63 AMG", "BMW M3 E92",
+	-- Ferrari dual-clutch
+	"Ferrari 458 Spider", "Ferrari F12 Berlinetta", "Ferrari LaFerrari",
+	-- Porsche PDK, McLaren SSG
+	"Porsche 911 GT3", "Porsche 918 Spyder", "McLaren P1",
+	-- single-clutch e-gear; a race car with sequential shifts and anti-lag
+	"Lamborghini Gallardo LP570-4 Spyder Performante", "Mazda Furai",
+}) do AudioEngine.CAR_ANTILAG[name] = true end
+
+--[[
 	Stock blow-off valve: the "pssh" when the throttle shuts on boost. Most factory turbo cars
 	recirculate that air back into the intake, which you barely hear, so only cars with an
 	audible stock blow-off or wastegate sound get it. Every other turbo car keeps the turbo
@@ -1342,6 +1365,7 @@ function AudioEngine.RegisterCarNamed(model, carName, extra)
 		stockPops = AudioEngine.CAR_POPS[carName] or 0,
 		stockPopVol = AudioEngine.STOCK_POP_VOLUME,
 		stockBov = AudioEngine.CAR_BOV[carName] and true or false,
+		antiLag = AudioEngine.CAR_ANTILAG[carName] or false,
 		stockBovVol = AudioEngine.STOCK_BOV_VOLUME,
 		supercharger = AudioEngine.CAR_SUPERCHARGER[carName],
 		scPitch = AudioEngine.SC_PITCH[carName],

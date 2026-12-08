@@ -190,6 +190,25 @@ function findAll(pat) {
   console.log(`stock pops & bangs on ${nPops} of ${nCars} cars; blow-off valve on ${nBov} of ${nTurbo} turbo cars`)
   check(badLists === '', badLists)
   check(+nBov === +nListed, `expected the ${nListed} listed cars to have a blow-off valve`)
+  // 4. upshift anti-lag: list names must be real cars, and exactly the listed cars get it (separate from the pops)
+  await L.doString(`
+    local bad, listed, flagged = {}, 0, 0
+    for name in pairs(E.CAR_ANTILAG) do
+      listed = listed + 1
+      if not E.CAR_ENGINES[name] then bad[#bad + 1] = "CAR_ANTILAG: " .. name end
+    end
+    for _, car in pairs(E.Cars) do
+      if car.perp then
+        local config = E.ResolveProfile(car)
+        if config.antiLag then flagged = flagged + 1 end
+        if (config.antiLag and true or false) ~= (E.CAR_ANTILAG[car.name] and true or false) then bad[#bad + 1] = "anti-lag mismatch: " .. car.name end
+      end
+    end
+    __result(listed .. "\\t" .. flagged .. "\\t" .. table.concat(bad, "\\n"))`)
+  const [nAntiLag, nFlagged, badAntiLag] = res.split('\t')
+  console.log(`upshift anti-lag on ${nFlagged} cars (${nAntiLag} listed)`)
+  check(badAntiLag === '', badAntiLag)
+  check(+nFlagged === +nAntiLag, `expected the ${nAntiLag} listed cars to have the upshift anti-lag`)
 
   console.log(fail ? `${fail} check(s) FAILED` : 'all checks passed')
   process.exit(fail ? 1 : 0)

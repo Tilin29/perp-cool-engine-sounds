@@ -118,7 +118,7 @@ __result(table.concat({ bk.dir, table.concat(L, " "), table.concat(tr, " "), bk.
 	bk.start.fadeAt, bk.start.dur, bk.startEmo and bk.startEmo.fadeAt or 0, bk.startEmo and bk.startEmo.dur or 0, table.concat(se, " "),
 	cfg.emotionStart and 1 or 0, string.format("%.0f", DT.EmotionFlare(cfg)), cfg.turbo and 1 or 0, cfg.profile.bov and 1 or 0,
 	cfg.supercharger or "", cfg.scPitch or 1, cfg.profile.pops or 0, bk.pops or 0, cfg.volume or 1, cfg.topSpeed, table.concat(ends, "/"),
-	cfg.engineName, cfg.electric and 1 or 0, table.concat(out, ";") }, "|"))
+	cfg.engineName, cfg.electric and 1 or 0, cfg.antiLag and 1 or 0, table.concat(out, ";") }, "|"))
 `
 
 ;(async () => {
@@ -139,7 +139,7 @@ __result(table.concat({ bk.dir, table.concat(L, " "), table.concat(tr, " "), bk.
     await L.doString(LUA_DRIVE)
     if (res.startsWith('ERR')) { console.log(name, res); continue }
     const f = res.split('|')
-    const [dir, layersS, trimsS, limRpm, redline, sFade, sDur, eFade, eDur, emoS, emo, flare, turbo, bov, sc, scPitch, pops, nPops, volume, top, ends, engine, electric, framesS] = f
+    const [dir, layersS, trimsS, limRpm, redline, sFade, sDur, eFade, eDur, emoS, emo, flare, turbo, bov, sc, scPitch, pops, nPops, volume, top, ends, engine, electric, antiLag, framesS] = f
     const layers = layersS.split(' ').map(Number), trims = trimsS ? trimsS.split(' ').map(Number) : layers.map(() => 1)
     const frames = framesS.split(';').map(r => r.split(',').map(Number))
     const D = path.join(SOUND, dir), red = +redline
@@ -252,8 +252,8 @@ __result(table.concat({ bk.dir, table.concat(L, " "), table.concat(tr, " "), bk.
           }
         }
       }
-      // the upshift anti-lag (cl_engine: every flat-out upshift from over 0.75 x redline, full level, a bang file)
-      if (POP_ONCE && +pops > 0 && bangsW.length && +gear > lastGear && lastGear > 0 && +upshifting && lastRpm > red * 0.75) {
+      // the upshift anti-lag (cl_engine: AudioEngine.CAR_ANTILAG cars only, every flat-out upshift from over 0.75 x redline, full level, a bang file)
+      if (+antiLag && bangsW.length && +gear > lastGear && lastGear > 0 && +upshifting && lastRpm > red * 0.75) {
         const fire = true   // every flat-out upshift (cl_engine)
         if (process.env.POPLOG) console.log('upshift', t.toFixed(2), lastGear, '->', +gear, Math.round(lastRpm), (lastRpm / red).toFixed(2), fire ? 'ANTILAG' : '-')
         if (fire) { shots.push({ w: bangsW[Math.floor(rr() * bangsW.length)], pos: 0, vol: gBase, pitch: 0.96 + 0.08 * rr(), at: fi }); antilagAt = t; lastPopAt = t }

@@ -49,7 +49,9 @@ What real engines and pops measure like against ours, and the targets for the ne
   0.06-0.1 s after the lift, `POP_MIN_GAP` 0.3 s apart, a random pop file, level 0.8-1, pitch
   `POP_ONCE_PITCH` 96-104% (the user: only slight); no odd coast pops, no limiter pops (a chance per fuel cut, ~7 a second, was
   the "popcorn when revving"); the bang files (the recorded anti-lag blat) play on EVERY flat-out upshift over 0.75 x redline
-  of a car with pops (the user: "100% of the time", "slightly louder": full level, baked +1 dB), and dip the engine's loops `ANTILAG_DIP` 0.6 (-8 dB, 0.08 s + 0.17 s back: the ignition cut; without it the Furai's
+  of a car on `AudioEngine.CAR_ANTILAG` (sh_carlist, `config.antiLag`; 17 cars with dual-clutch / fast automated gearboxes: VW group DSG / S tronic,
+  AMG, M DCT, Ferrari, PDK, the P1, the Gallardo Performante, the Furai; 2026-12-08, separate from the pops: on all 87 cars with pops it made
+  them sound alike, the user) (the user: "100% of the time", "slightly louder": full level, baked +1 dB), and dip the engine's loops `ANTILAG_DIP` 0.6 (-8 dB, 0.08 s + 0.17 s back: the ignition cut; without it the Furai's
   were masked). Pops play at `POP_GAIN` 1 (was 0.7) and their headroom check allows pop peak + the engine's worst-case mixPeak
   up to `POP_HEADROOM` 1.5 (was 0.98: the upshift anti-lag came out ~7 dB down). The first try (single-crack files in groups of
   1-3, 20-60 ms apart) "sounded like popcorn" (the user). Not yet heard in game in this form.
