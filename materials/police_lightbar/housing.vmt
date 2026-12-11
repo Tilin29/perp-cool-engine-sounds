@@ -1,0 +1,13 @@
+// The bar's body (Housing). The model looks here before models/jarheads/props/police_lightbar/ (its
+// $cdmaterials order), so this addon's bar never needs the workshop item's (2897742669) VMT, which
+// players without that item were missing. A stand-in for it: the same textures (the copies in this addon),
+// set up as their names say (DXT1 base, normal map with a phong mask in its alpha, phong exponent texture).
+"VertexlitGeneric"
+{
+	"$basetexture" "models/jarheads/props/police_lightbar/housing"
+	"$bumpmap" "models/jarheads/props/police_lightbar/housing_nrm"
+	"$phong" "1"
+	"$phongboost" "2"
+	"$phongexponenttexture" "models/jarheads/props/police_lightbar/housing_exp"
+	"$phongfresnelranges" "[0.3 0.6 1]"
+}

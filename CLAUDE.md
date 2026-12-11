@@ -453,7 +453,14 @@ The light bar's files are part of this addon (`models/`, `materials/`; the user:
 - Copies of the bar's 6 VTFs at their original path `materials/models/jarheads/props/police_lightbar/` (housing, housing_nrm, housing_exp,
   led_small, led_large, plastic) for the user to repaint: they replace the workshop's by path (the lens VMTs use led_small / led_large).
   Not yet confirmed in game that the addon's copy wins over the workshop item's.
-- Players need this addon's content (workshop) to see any of it; without the model the cars get PERP's original bar, unlit.
+- Players get the bar from the server: sv_police `resource.AddFile`s the LED model and `AddSingleFile`s every VMT / VTF in
+  `materials/police_lightbar/` and `materials/models/jarheads/props/police_lightbar/` (~3 MB, sv_allowdownload or sv_downloadurl).
+  Some testers saw no lights before (2026-12-11): the server spawns this model, a client without it draws nothing, and the bar's
+  `Housing` / `Plastic` VMTs existed only in the workshop item. Now `materials/police_lightbar/housing.vmt` / `plastic.vmt` (found
+  first: the model's $cdmaterials order) are stand-ins written from the textures' names and formats (plastic: a mostly clear
+  glossy shell, its texture's 75% alpha would hide the lenses); not yet seen in game, and they replace the workshop's on our bar.
+- Tester content pack `dev/package_testers.js` (sounds the manifest uses + the bar; no Lua, no SL65): checks that every material
+  and texture its models use is in it (stops on a missing one).
 
 ## Police siren (separate module, may not stay)
 Own loader `lua/autorun/police_siren_init.lua`, files in `lua/police_siren/`, studio in `dev/siren_studio/`: delete those three
