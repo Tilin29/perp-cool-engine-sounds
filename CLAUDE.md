@@ -127,7 +127,11 @@ What real engines and pops measure like against ours, and the targets for the ne
   player (the driver's = Source's own entering); a seat is a no-draw `prop_vehicle_prisoner_pod` made only while occupied
   (physics frozen, collision group world), entered a tick after it's made and checked a tick after that (entered in the
   PlayerUse tick it was created, the user got a view snapped to the floor and no seat), failures printed to the player's
-  console (incl. CanPlayerEnterVehicle refusing it), eyes set forward (0, 90, 0); removed on getting out, the player put at the nearest clear PERP exit point (looked for `EXIT_LIFT` 16 up: they sit at the car's origin), else beside their door (else other side / behind / roof, hull-traced). Locked cars refuse passengers. Out of any seat (the driver's too) no seat is entered until E is let go (`audioSeatUseHeld`, KeyRelease) and `USE_COOLDOWN` 0.75 s is over: the E that got the driver out went on to put them in the nearest free seat, now and then the passenger's. Getting out of any seat you keep looking where you looked (the game turned you to look at the ground): `CanExitVehicle` takes the view in world angles as you ask to get out (`audioSeatView`, the seat's LocalToWorldAngles of EyeAngles, roll 0; PlayerLeaveVehicle may already see the turned ones), set back a tick after leaving.
+  console (incl. CanPlayerEnterVehicle refusing it), eyes set forward (0, 90, 0); removed on getting out, the player put at the nearest clear PERP exit point (looked for `EXIT_LIFT` 16 up: they sit at the car's origin), else beside their door (else other side / behind / roof, hull-traced). With no driver, E at a passenger door takes the driver's seat (the user's, 2026-12-14): a tap (let go within `LONG_PRESS` 0.4 s)
+  = the driver's seat (`enterAsDriver`: the other PlayerUse hooks / gamemode and CanPlayerEnterVehicle asked first, then
+  `player:EnterVehicle` a tick later; someone took it meanwhile = the nearest passenger seat), held that long = the nearest passenger
+  seat (`player.audioSeatPending`, resolved by KeyRelease or the timer; Source's use held off meanwhile; within `USE_REACH` 120 of the
+  car). At the driver's door, Source's own entering as before; with a driver in, a passenger seat at once. Not yet run in game. Locked cars refuse passengers. Out of any seat (the driver's too) no seat is entered until E is let go (`audioSeatUseHeld`, KeyRelease) and `USE_COOLDOWN` 0.75 s is over: the E that got the driver out went on to put them in the nearest free seat, now and then the passenger's. Getting out of any seat you keep looking where you looked (the game turned you to look at the ground): `CanExitVehicle` takes the view in world angles as you ask to get out (`audioSeatView`, the seat's LocalToWorldAngles of EyeAngles, roll 0; PlayerLeaveVehicle may already see the turned ones), set back a tick after leaving.
   `AudioEngine.RiddenCar(player)` (sh_config): the car a player drives or sits in; cl_engine treats it as the listener's own car.
 - `cl_baked.lua`: GENERATED (by the old `dev/baker/bake.js`; the new offline generator must write the same format). Per sound key: folder under `sound/audio_engine/`, band rpms, peaks, timings.
   Redline families: `config.familyKey` = sound key minus redline (not electric). Each family is baked once at its highest redline;
@@ -481,6 +485,10 @@ R rear n 1..4 from the middle, S the rounded end 1..3; plain VMTs, PERP lights t
 - Until 2026-12-08 this addon shipped its own rebuild of the old bar (`police_lightbar_leds.mdl`, lenses lit by its skins, our own
   decompiler + studiomdl QC) and repaint copies of the bar's VTFs at PERP's paths (by then the old led_small / led_large, covering PERP's
   new ones): removed once PERP's bar had a cell material each (git history has them).
+- Tester content pack `dev/package_testers.js` (the sounds the manifest uses + the addon's materials; no Lua, no SL65): checks that every
+  material and texture its models use is in it (stops on a missing one). The "light bar for every player" change (resource.AddFile of
+  the rebuilt LED bar, housing / plastic stand-in VMTs), made in parallel on the old rebuild, was dropped in the 2026-12-15 merge: PERP's
+  bar takes its materials from models/jarheads/props/police_lightbar/ and .../lightbars/led_lightbar1/ (its $cdmaterials), PERP content.
 
 ## Police siren (separate module, may not stay)
 Own loader `lua/autorun/police_siren_init.lua`, files in `lua/police_siren/`, studio in `dev/siren_studio/`: delete those three
