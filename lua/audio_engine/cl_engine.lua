@@ -66,6 +66,9 @@ readSettings()
 local cars = {}
 AudioEngine.ClientCars = cars
 
+-- the listener (whoever's ears the sound reaches): position and velocity, once per frame (updateListener)
+local listener = { position = Vector(0, 0, 0), velocity = Vector(0, 0, 0), valid = false, tunnelWeight = 0 }
+
 local min, max, abs, log, sin, cos, pi, floor = math.min, math.max, math.abs, math.log, math.sin, math.cos, math.pi, math.floor
 local bitAnd = bit.band
 
@@ -354,16 +357,315 @@ local function playIgnitionChime(car)
 	car.chimePatch = patch
 end
 
--- a lift pops once at most (true) or bursts into a burble (false): see the pops comment in updateSound
-local POP_ONCE_PER_LIFT = true
--- lift pops on or off (2026-11-27, the user: "let's remove the pops for now"); the upshift anti-lag stays
-local POPS_ON_LIFT = false
 local POP_HEADROOM = 1.5                -- see playPop
 local POP_GAIN = 1.0                    -- pops' playback level (x masterVolume, loop gain, popVol; popgen.py's POP_PLAYBACK)
 local ANTILAG_DIP, ANTILAG_DIP_HOLD, ANTILAG_DIP_RELEASE = 0.6, 0.08, 0.17   -- the engine's dip under the upshift anti-lag (-8 dB)
-local POP_MIN_GAP = 0.3                -- s between two pops at least (one-pop mode)
-local POP_ONCE_PITCH = { 96, 104 }     -- its pitch spread, percent (the burble's pops: 92-108; the user: only slight)
+local ANTILAG_PITCH = { 96, 104 }      -- its pitch spread, percent (the user: only slight)
 
+--[[
+	Backfires (2026-12-09, after the user's brief BACKFIRE_AUDIO.md, with six recorded pops of one real
+	car shared by every engine: Bank.GetBackfire, dev/popgen/backfire.py). Unburnt fuel lighting in the
+	exhaust: on a lift high in the revs, on an upshift (the ignition cut) and now and then on a long
+	overrun; never cruising or idling. Every value is here, live-tunable (lua_run_cl AUDIO_ENGINE.BACKFIRE.x = y).
+	  Chance: t = where the revs are between the trigger's floor (x redline) and redline, chance =
+	    t^curve x aggression, aggression = the car's stock pop frequency (sh_carlist CAR_POPS, 0.1..0.6;
+	    unlisted cars never pop) x `aggression`. A lift = the pedal from over liftFrom to under liftTo
+	    within liftWindow s.
+	  Bursts: a trigger starts a burst of pops (lift: 1-4, mostly 1-2, at most 1 + 5 x aggression; upshift and
+	    overrun crackle 1; was 1-6 weighted 2-4 at 90-230 ms, "like claps or popcorn popping", the user) `gap` s apart at random (the recording's: 218, 134, 125, 141,
+	    192 ms; fixed gaps sound synthetic), each `decayDb` quieter than the one before; back on the
+	    throttle or the revs under crackleFloor end it; then nothing for `cooldown` s.
+	  Each pop: the six files from a shuffle bag (never the same twice running), pitch +-pitchSpread %
+	    (+ up to rpmPitch % with the revs), level +-levelSpreadDb. No start offset (Source can't).
+	  Where: at the exhaust (the model's `exhaust` / `exhaust2` attachments, alternating; else the rear of
+	    the body), as a world sound (EmitSound at that point: the car's own sounds play at its origin),
+	    at the car's sound level + soundLevelBoost (they carry), in the car's tunnel DSP. Source has no
+	    per-sound filter: from midFrom m the mid file (2.2 kHz low-pass), from farFrom m the far one (1.2 kHz),
+	    and inside the car (first person) the cabin one (1.4 kHz) cabinDb down. No Doppler (`doppler` 0).
+	  Mix: on top of the engine, never instead; the engine's loops duck duckDb for duckTime s under each.
+	    The level is per engine (bank.backfireGain: perceived 6.5 dB under its on loop at 60% redline; the
+	    old pops sat 2 dB over: "a bit too loud") x `gain`, in the pops' headroom (POP_HEADROOM). No cap on overlapping pops (the
+	    user, 2026-11-26): the gaps keep it to 2. Only cars in the sound budget pop at all.
+	  Hook `audio_engine/backfire` (vehicle, intensity 0..1, position) on each pop, the frame it plays;
+	    a brief orange light at the exhaust within flashRange m (flash = false: off).
+	  Testing: the debug module's audio_engine_backfire_test / audio_engine_backfire_overlay.
+]]
+AudioEngine.BACKFIRE = {
+	aggression = 2,
+	curve = 1.5,
+	liftFrom = 0.6, liftTo = 0.2, liftWindow = 0.15, liftFloor = 0.55,
+	upshiftChance = 0.8, upshiftFloor = 0.6, upshiftPedal = 0.8,
+	crackleRate = 0.5, crackleFloor = 0.45, cracklePedal = 0.05,   -- crackle: pops a second at redline x aggression
+	liftWeights = { 3, 3, 1.5, 0.5 }, upshiftWeights = { 1 }, crackleWeights = { 1 },
+	firstDelay = { 0.02, 0.06 }, gap = { 0.13, 0.28 }, decayDb = { 1, 2 }, cooldown = { 0.4, 0.8 },
+	pitchSpread = 4, rpmPitch = 5, levelSpreadDb = 2,
+	gain = 1, cabinDb = -6, midFrom = 35, farFrom = 80, soundLevelBoost = 3, doppler = 0,
+	duckDb = 1.5, duckTime = 0.08,
+	flash = false, flashRange = 60,   -- flash: the orange DynamicLight on each pop (off: "just keep the muzzle", the user)
+	-- flames out of every exhaust tip at once (drawn riding on the car, within flashRange): muzzleLength x
+	-- muzzleWidth in, x muzzleScale x the pop's level, gone in muzzleLife s; each tip misses one pop in
+	-- muzzleMiss (one always fires)
+	muzzle = true, muzzleScale = 1, muzzleMiss = 0.12, muzzleLength = 22, muzzleWidth = 8.5, muzzleLife = 0.07,   -- (length / width were 18 / 7: "slightly bigger", the user)
+}
+
+local function randomBetween(range) return range[1] + (range[2] - range[1]) * math.random() end
+local function weightedCount(weights, cap)
+	local total = 0
+	for count = 1, min(cap, #weights) do total = total + weights[count] end
+	local pick = math.random() * total
+	for count = 1, min(cap, #weights) do
+		pick = pick - weights[count]
+		if pick <= 0 then return count end
+	end
+	return 1
+end
+
+-- the model's exhaust attachments (ids), looked up once per model; false = none (the body's rear instead)
+local exhaustAttachments = {}
+local EXHAUST_FALLBACK_HEIGHT = 14       -- in over the body's floor
+-- every exhaust tip of the car, in the world: the tips picked in game (sh_carlist CAR_EXHAUSTS),
+-- else the model's attachments, else one point at the rear of the body
+local function exhaustTips(car)
+	local entity = car.entity
+	local model = entity:GetModel() or ""
+	local tips = {}
+	local picked = AudioEngine.CAR_EXHAUSTS and AudioEngine.CAR_EXHAUSTS[string.lower(model)]
+	if picked and #picked > 0 then
+		for i, tip in ipairs(picked) do tips[i] = entity:LocalToWorld(tip) end
+		return tips
+	end
+	local ids = exhaustAttachments[model]
+	if ids == nil then
+		ids = {}
+		for _, name in ipairs({ "exhaust", "exhaust2" }) do
+			local id = entity:LookupAttachment(name)
+			if id and id > 0 then ids[#ids + 1] = id end
+		end
+		if #ids == 0 then ids = false end
+		exhaustAttachments[model] = ids
+	end
+	if ids then
+		for _, id in ipairs(ids) do
+			local attachment = entity:GetAttachment(id)
+			if attachment then tips[#tips + 1] = attachment.Pos end
+		end
+		if #tips > 0 then return tips end
+	end
+	local mins, maxs = entity:OBBMins(), entity:OBBMaxs()
+	local forward = car.localNoseDirection or Vector(0, 1, 0)
+	local center = (mins + maxs) * 0.5
+	local halfLength = abs((maxs - mins):Dot(forward)) * 0.5
+	local rear = center - forward * halfLength
+	rear.z = mins.z + EXHAUST_FALLBACK_HEIGHT
+	tips[1] = entity:LocalToWorld(rear)
+	return tips
+end
+
+-- the next of the six from the car's shuffle bag (never the one just played, across a refill too)
+local function nextBackfireIndex(car, count)
+	local bag = car.backfireBag
+	if not bag or #bag == 0 then
+		bag = {}
+		for i = 1, count do bag[i] = i end
+		for i = count, 2, -1 do
+			local j = math.random(i)
+			bag[i], bag[j] = bag[j], bag[i]
+		end
+		if bag[#bag] == car.lastBackfireIndex and count > 1 then bag[#bag], bag[1] = bag[1], bag[#bag] end
+		car.backfireBag = bag
+	end
+	local index = table.remove(bag)
+	car.lastBackfireIndex = index
+	return index
+end
+
+--[[
+	The exhaust flames: drawn here, not as an effect. Kept in the car's own space and placed on it every
+	frame, so they ride with it (util.Effect "MuzzleEffect" stayed where it was fired: at 30 m/s the car was
+	~2 m on before it faded, the user: "it just stays behind"). Each one: a beam of an HL2 muzzle-flash
+	texture out of the back, shrinking over muzzleLife s (the glow sprite on the tip was taken off: "just
+	keep the muzzle", the user).
+]]
+-- (each Material() call in parentheses: it also returns its load time, and the last call in a table
+-- constructor would add that number as a fifth "material")
+local FLAME_MATERIALS = {
+	(Material("effects/muzzleflash1")), (Material("effects/muzzleflash2")),
+	(Material("effects/muzzleflash3")), (Material("effects/muzzleflash4")),
+}
+local activeFlames = {}
+-- the flame's direction in the car's space: straight back, turned by the model's CAR_EXHAUST_YAW
+-- (degrees seen from above, + = towards the car's right) for side pipes
+local function flameDirection(car)
+	local nose = Vector(car.localNoseDirection or Vector(0, 1, 0))
+	local yaw = AudioEngine.CAR_EXHAUST_YAW and AudioEngine.CAR_EXHAUST_YAW[string.lower(car.entity:GetModel() or "")]
+	if not yaw or yaw == 0 then return -nose end
+	local right = nose:Cross(Vector(0, 0, 1))
+	right:Normalize()
+	local radians = math.rad(yaw)
+	return -nose * math.cos(radians) + right * math.sin(radians)
+end
+local function addFlame(car, localPosition, size)
+	activeFlames[#activeFlames + 1] = {
+		entity = car.entity, position = localPosition, size = size, born = RealTime(),
+		rearward = flameDirection(car),
+		material = FLAME_MATERIALS[math.random(#FLAME_MATERIALS)], stretch = 0.8 + 0.4 * math.random(),
+	}
+end
+hook.Add("PostDrawTranslucentRenderables", "audio_engine_backfire_flames", function(_, skybox)
+	if skybox or #activeFlames == 0 then return end
+	local B, now = AudioEngine.BACKFIRE, RealTime()
+	for i = #activeFlames, 1, -1 do
+		local flame = activeFlames[i]
+		local age = now - flame.born
+		if age >= B.muzzleLife or not IsValid(flame.entity) or flame.entity:IsDormant() then
+			table.remove(activeFlames, i)
+		else
+			local entity, fade = flame.entity, 1 - age / B.muzzleLife
+			local start = entity:LocalToWorld(flame.position)
+			local direction = entity:LocalToWorld(flame.position + flame.rearward) - start
+			local length = B.muzzleLength * flame.size * flame.stretch * (0.5 + 0.5 * fade)
+			local width = B.muzzleWidth * flame.size * (0.6 + 0.4 * fade)
+			local color = Color(255 * fade, 255 * fade, 255 * fade)   -- additive: dimmer = fainter
+			render.SetMaterial(flame.material)
+			render.DrawBeam(start, start + direction * length, width, 0, 1, color)
+		end
+	end
+end)
+
+local BACKFIRE_DLIGHT_BASE = 0x50000      -- (cl_police's bar glow uses 0x40000 + the car's index)
+local METERS_PER_UNIT = 0.0254
+-- one pop: volume = the car's pop volume x the burst's level (before the engine's gain and spread)
+local function playBackfire(car, set, volume, level, rpmShare)
+	local B = AudioEngine.BACKFIRE
+	local entity, config = car.entity, car.config
+	-- one sound and one light in the middle of the tips (a pipe each would stack the level); a flame out of each
+	local tips = exhaustTips(car)
+	local position = Vector(0, 0, 0)
+	for _, tip in ipairs(tips) do position:Add(tip) end
+	position:Div(#tips)
+	local index = nextBackfireIndex(car, set.count)
+	local distance = listener.valid and listener.position:Distance(position) * METERS_PER_UNIT or 0
+	-- the cabin version only in first person: car.listenerInside is also true in the vehicle's third-person view
+	-- (the view entity is still the player), where the camera hangs outside the car (cl_camera)
+	local seat = LocalPlayer():GetVehicle()
+	local thirdPerson = IsValid(seat) and seat.GetThirdPersonMode and seat:GetThirdPersonMode()
+	local variant = (car.listenerInside and not thirdPerson and "cabin") or (distance >= B.farFrom and "far") or (distance >= B.midFrom and "mid") or "near"
+	local name = set[variant][index]
+	local peak = set.peak[name] or 0.95
+	volume = volume * level * (car.bank.backfireGain or 1) * B.gain * 10 ^ ((math.random() * 2 - 1) * B.levelSpreadDb / 20)
+	if variant == "cabin" then volume = volume * 10 ^ (B.cabinDb / 20) end
+	-- the pops' headroom (see playPop)
+	volume = min(1, volume, max(0.05, POP_HEADROOM - (car.mixPeak or 0) - (car.popPeakLoad or 0)) / max(peak, 0.05))
+	car.popPeakLoad = (car.popPeakLoad or 0) + volume * peak
+	local pitch = 100 * (1 + ((math.random() * 2 - 1) * B.pitchSpread + B.rpmPitch * math.Clamp(rpmShare, 0, 1)) / 100)
+		* (car.dopplerRatio or 1) ^ B.doppler
+	local soundLevel = (car.currentSoundLevel or config.soundLevel or 85) + B.soundLevelBoost
+	EmitSound(name, position, 0, CHAN_STATIC, volume, soundLevel, 0, math.Clamp(floor(pitch + 0.5), 20, 255), car.dspPreset or 0)
+	car.backfireDuckAt = RealTime()
+	if B.flash and distance < B.flashRange then
+		local light = DynamicLight(BACKFIRE_DLIGHT_BASE + entity:EntIndex())
+		if light then
+			light.pos = position
+			light.r, light.g, light.b = 255, 120, 30
+			light.brightness = 2 * level
+			light.size = 110
+			light.decay = 2000
+			light.dietime = CurTime() + 0.06
+		end
+	end
+	-- the flames, pointing out of the back of the car (the exhaust attachments' own angles vary by model):
+	-- out of every tip at once, now and then one missing (muzzleMiss each), never none
+	if B.muzzle and config.popFlame ~= false and distance < B.flashRange then   -- (sh_carlist CAR_NO_FLAME)
+		local spared = math.random(#tips)   -- fires whatever the others do
+		for i, tip in ipairs(tips) do
+			if i == spared or math.random() >= B.muzzleMiss then addFlame(car, entity:WorldToLocal(tip), B.muzzleScale * level) end
+		end
+	end
+	hook.Run("audio_engine/backfire", entity, level, position)
+end
+
+-- a burst: kind "lift" / "upshift" / "crackle" / "test"
+local function startBackfireBurst(car, kind, count, now)
+	car.backfireBurst = { kind = kind, left = count, level = 1, nextAt = now + randomBetween(AudioEngine.BACKFIRE.firstDelay), started = now, count = count }
+end
+-- for the debug module's audio_engine_backfire_test: a burst on this client car now, popping or not
+function AudioEngine.TestBackfire(car, count)
+	if not car then return false end
+	startBackfireBurst(car, "test", math.Clamp(count or 4, 1, 6), RealTime())
+	return true
+end
+
+--[[
+	Once a frame per heard car (updateSound): the triggers and the burst being played. popVolume = the
+	car's pop volume (master, loop gain, popVol, pass-by). car.backfireInfo is for the debug overlay.
+]]
+local function updateBackfire(car, popVolume, deltaTime)
+	local B = AudioEngine.BACKFIRE
+	local config, engineState = car.config, car.engineState
+	local set = Bank.GetBackfire()
+	local running = engineState.on and engineState.phase == "run"
+	local now, redline, rpm, pedal = RealTime(), config.redline, engineState.rpm, engineState.throttle
+	local aggression = (config.profile.pops or 0) * B.aggression
+	local info = car.backfireInfo or {}
+	car.backfireInfo = info
+	info.aggression = aggression
+
+	-- the pedal's lift (tracked even while a burst plays or cools down, so a lift isn't missed)
+	if pedal > B.liftFrom then car.pedalHighAt = now end
+	local lifted = pedal < B.liftTo and car.pedalHighAt ~= nil and now - car.pedalHighAt <= B.liftWindow
+	if lifted then car.pedalHighAt = nil end
+	local lastGear, lastRpm = car.lastGear or 0, car.lastRpm or rpm
+	local upshifted = engineState.gear > lastGear and lastGear > 0 and engineState.shiftDirection == 1 and pedal > B.upshiftPedal
+
+	local burst = car.backfireBurst
+	if not set or not running or popVolume <= 0 or car.oneShot then
+		car.backfireBurst = nil
+		return
+	end
+	if burst then
+		local testing = burst.kind == "test"
+		if not testing and ((burst.kind ~= "upshift" and pedal > B.liftFrom) or rpm < redline * B.crackleFloor) then
+			car.backfireBurst, car.backfireReadyAt = nil, now + randomBetween(B.cooldown)
+		elseif now >= burst.nextAt then
+			playBackfire(car, set, popVolume, burst.level, rpm / redline)
+			burst.left = burst.left - 1
+			burst.level = burst.level * 10 ^ (-randomBetween(B.decayDb) / 20)
+			if burst.left <= 0 then
+				car.backfireBurst, car.backfireReadyAt = nil, now + randomBetween(B.cooldown)
+			else
+				burst.nextAt = now + randomBetween(B.gap)
+			end
+		end
+		return
+	end
+	if aggression <= 0 or now < (car.backfireReadyAt or 0) then return end
+
+	local function chanceAbove(floorShare, revs)
+		local t = math.Clamp((revs - floorShare * redline) / ((1 - floorShare) * redline), 0, 1)
+		return t ^ B.curve
+	end
+	if lifted and rpm > redline * B.liftFloor then
+		local chance = min(1, chanceAbove(B.liftFloor, rpm) * aggression)
+		info.kind, info.chance, info.at = "lift", chance, now
+		if math.random() < chance then
+			startBackfireBurst(car, "lift", weightedCount(B.liftWeights, 1 + floor(aggression * 5)), now)
+		end
+	-- (a CAR_ANTILAG car's upshift is its anti-lag blat, below)
+	elseif upshifted and not config.antiLag and lastRpm > redline * B.upshiftFloor then
+		local chance = B.upshiftChance * min(1, aggression) * chanceAbove(B.upshiftFloor, lastRpm)
+		info.kind, info.chance, info.at = "upshift", chance, now
+		if math.random() < chance then startBackfireBurst(car, "upshift", weightedCount(B.upshiftWeights, #B.upshiftWeights), now) end
+	elseif pedal < B.cracklePedal and rpm < lastRpm and rpm > redline * B.crackleFloor and engineState.soundThrottle < 0.04 then
+		local rate = B.crackleRate * aggression * chanceAbove(B.crackleFloor, rpm)
+		info.crackleRate = rate
+		if math.random() < rate * deltaTime then
+			info.kind, info.chance, info.at = "crackle", rate, now
+			startBackfireBurst(car, "crackle", weightedCount(B.crackleWeights, #B.crackleWeights), now)
+		end
+	end
+end
+
+-- (the upshift anti-lag's bang files; the bank's pop files are unused since the backfire set)
 -- pitchRange: { low, high } percent, default 92-108
 local function playPop(car, volume, isBang, pitchRange)
 	local bank = car.bank
@@ -450,8 +752,7 @@ local function readInputs(car)
 	return forwardHeld, backwardHeld, handbrakeHeld, steeringHeld, forwardHeld and limiterState == 1
 end
 
--- the listener (whoever's ears the sound reaches): position and velocity, once per frame
-local listener = { position = Vector(0, 0, 0), velocity = Vector(0, 0, 0), valid = false, tunnelWeight = 0 }
+-- (the listener table is declared at the top: the backfires read it too)
 local SPEED_OF_SOUND = 343 / 0.0254   -- in inches/s
 
 local function updateListener(deltaTime)
@@ -672,6 +973,14 @@ local function updateSound(car, deltaTime)
 			car.antilagAt = nil
 		end
 	end
+	-- and a backfire ducks them a little (AudioEngine.BACKFIRE duckDb for duckTime s), so the crack punches through
+	if car.backfireDuckAt then
+		if RealTime() - car.backfireDuckAt < AudioEngine.BACKFIRE.duckTime then
+			antilagDip = min(antilagDip, 10 ^ (-AudioEngine.BACKFIRE.duckDb / 20))
+		else
+			car.backfireDuckAt = nil
+		end
+	end
 	local loopVolume = masterVolume * car.loopGain * car.neutralRevGain * (config.electric and AudioEngine.EV_VOLUME or 1) * antilagDip
 	local rpm = max(engineState.rpm, 50)
 	local layers = bank.layers
@@ -886,125 +1195,15 @@ local function updateSound(car, deltaTime)
 		setGroup(car, "evhum", singleNameList(sharedBank.evhum), volumeList(car, "evhum", humVolume), pitch, deltaTime)
 	end
 
-	--[[
-		Pops & bangs: profile "pops" = how often (0 = off), "popVolume" = how loud (1 = default).
-		Timed after recordings (SOUND_IMPROVEMENTS.md section 1: F-Type SVR, R8 V10, C63). Each pop
-		file is one burst, a 0.1-0.25 s train of cracks at the engine's firing rate (popgen.py; single
-		cracks played in tight groups sounded like popcorn, the user); the bursts' rhythm is made here.
-		  - a lift high in the revs pops at all with chance 0.3 + 0.65 P (an F-Type or R8 nearly
-		    always, a C63 about half the time)
-		  - it starts 0.03-0.12 s after the lift on a crackly car (P >= 0.6, factory-crackle style),
-		    0.2-0.35 s otherwise
-		  - bursts (0.15-0.45 s) / (0.5 + P) apart (the F-Type: ~3 a second, nearly running
-		    together), steady, easing off only over the last 30% of the window
-		  - the window: in gear 0.5 + 2 P s (the revs fall slowly); free-revving (neutral) it ends
-		    once the revs are under max(1.6 x idle, 0.55 x the lift's revs) (they crash in under a
-		    second, taking the pops with them); never under 0.35 x redline; back on the throttle ends it
-		  - each burst random over ~4 dB; now and then (0.6 x P squared) a louder lone bang closes the
-		    burble: 0.3-0.7 s in free-revving, in gear over 60-95% of the window
-		  - a car with little crackle (P < 0.35) gets one or two lone pops instead of a burst
-		A long coast only pops now and then. The upshift crack and the limiter's pops stay, with P
-		squared: a Rare or Occasional car crackles now and then, only a Frequent one bangs on most lifts.
-		POP_ONCE_PER_LIFT (the user's trial, 2026-11-27): a lift plays at most one pop instead of the
-		burble above: chance min(1, 1.4 P) (a rare-popping car stays rare), always 0.06-0.1 s after the lift, at least POP_MIN_GAP apart, a
-		random pop file at a random level and pitch; no odd pops on a long coast, none on the limiter.
-		false = the burble. The bang files (recorded: an anti-lag blat) are the upshift anti-lag below,
-		on its own list of cars (AudioEngine.CAR_ANTILAG), not the pops'.
-	]]
-	local popFrequency = config.profile.pops or 0
-	-- POP_GAIN: the level popgen.py levels the pops for (0.7 until the recorded pops: "too quiet", the user)
+	-- overrun pops: the backfires (AudioEngine.BACKFIRE, above). profile "pops" = how often (0 = never),
+	-- "popVol" = how loud (1 = default); POP_GAIN: the level popgen.py levelled the old pops for
 	local popVolume = masterVolume * car.loopGain * POP_GAIN * (config.profile.popVol or 1) * (car.passbyGain or 1)
-	if popFrequency > 0 and popVolume > 0 and #bank.pops > 0 and engineState.on and engineState.phase == "run" then
-		local redline, now = config.redline, RealTime()
-		local bigEventChance = popFrequency * popFrequency
-		local overrun = engineState.soundThrottle < 0.04 and engineState.rpm > redline * 0.35 and not engineState.fuelCut
-		-- lift-off high in the revs
-		-- (armed over 0.8, fired under 0.5: the throttle falls at 7/s, ~0.12 a frame at 60 fps, so the old
-		-- "over 0.8 last frame, under 0.5 now" only ever caught a lift under ~23 fps; the pops heard
-		-- revving were the limiter's random ones, the user's "popcorn")
-		if engineState.throttle > 0.8 then car.liftArmed = true end
-		local lifted = car.liftArmed and engineState.throttle < 0.5
-		if lifted then car.liftArmed = false end
-		if lifted and engineState.rpm > redline * 0.5 then
-			car.nextPopTime = nil
-			if POP_ONCE_PER_LIFT then
-				-- one pop per lift: chance 1.4 P (0.6 + 0.4 P made the GTI, P 0.1, pop on most lifts: "acts like a
-				-- pressure relief valve", the user) and always about as long after letting go, so revving
-				-- goes "vroom - pop" each time (random chances and 0.03-0.35 s delays sounded like popcorn)
-				if POPS_ON_LIFT and math.random() < 1.4 * popFrequency then
-					car.burbleStart, car.burbleDuration = now, 1
-					car.nextPopTime = now + 0.06 + 0.04 * math.random()
-				end
-			elseif math.random() < 0.3 + 0.65 * popFrequency then
-				local crackly = popFrequency >= 0.6
-				car.burbleStart = now
-				car.burbleDuration = 0.5 + 2 * popFrequency
-				car.burbleFreeRev = engineState.gear == 0
-				car.burbleEndRpm = math.max(1.6 * config.idle, 0.55 * engineState.rpm)
-				car.burbleLonePops = popFrequency < 0.35 and math.random(1, 2) or nil
-				car.nextPopTime = now + (crackly and 0.03 + 0.09 * math.random() or 0.2 + 0.15 * math.random())
-				car.burbleBangTime = nil
-				if math.random() < 0.6 * bigEventChance then
-					car.burbleBangTime = now + (car.burbleFreeRev and 0.3 + 0.4 * math.random() or car.burbleDuration * (0.6 + 0.35 * math.random()))
-				end
-			end
-		end
-		-- back on the throttle (the pedal: the sound throttle is still ~0.4 when a lift fires, which cancelled it)
-		if engineState.throttle > 0.6 then car.nextPopTime = nil end
-		if POP_ONCE_PER_LIFT then
-			-- one pop at most per lift: one of the pop files (the bank's set at five pitches), at a random
-			-- level and a slight pitch spread (the bang files are the upshift's anti-lag blat)
-			if overrun and car.nextPopTime and now >= car.nextPopTime then
-				if now - (car.lastPopAt or -1) >= POP_MIN_GAP then
-					playPop(car, popVolume * (0.8 + 0.2 * math.random()), false, POP_ONCE_PITCH)
-					car.lastPopAt = now
-				end
-				car.nextPopTime = nil
-			end
-		elseif overrun and car.nextPopTime and now >= car.nextPopTime then
-			local burbleAge = (now - car.burbleStart) / car.burbleDuration
-			local revsDone = car.burbleFreeRev and engineState.rpm < car.burbleEndRpm
-			if burbleAge >= 1 or revsDone then
-				car.nextPopTime = nil
-			elseif car.burbleBangTime and now >= car.burbleBangTime then
-				-- the louder lone one that closes the burble
-				playPop(car, popVolume * (0.85 + 0.15 * math.random()), #bank.bangs > 0)
-				car.nextPopTime = nil
-			elseif car.burbleLonePops then
-				playPop(car, popVolume * (0.6 + 0.4 * math.random()), false)
-				car.burbleLonePops = car.burbleLonePops - 1
-				local remaining = car.burbleStart + car.burbleDuration - now
-				car.nextPopTime = car.burbleLonePops > 0 and remaining > 0.2 and now + 0.15 + (remaining - 0.15) * math.random() or nil
-			else
-				local intensity = burbleAge < 0.7 and 1 or (1 - burbleAge) / 0.3
-				playPop(car, popVolume * (0.6 + 0.4 * math.random()) * (0.6 + 0.4 * intensity), false)
-				-- the next burst: (0.15-0.45 s) / (0.5 + P) later, so they overlap now and then
-				car.nextPopTime = now + (0.15 + 0.3 * math.random()) / (0.5 + popFrequency) / math.max(0.35, intensity)
-			end
-			if car.nextPopTime and car.burbleBangTime and car.nextPopTime > car.burbleBangTime and now < car.burbleBangTime then
-				car.nextPopTime = car.burbleBangTime
-			end
-		end
-		-- a long coast at high revs: an odd pop now and then
-		if not POP_ONCE_PER_LIFT and overrun and not car.nextPopTime and engineState.rpm > redline * 0.55 and math.random() < bigEventChance * 0.25 * deltaTime then
-			playPop(car, popVolume * (0.4 + 0.3 * math.random()), false)
-		end
-		-- upshift, flat out high in the revs, burble mode only: a crack now and then (the one-pop mode's
-		-- upshift sound is the anti-lag blat below, on its own list of cars)
-		if not POP_ONCE_PER_LIFT and engineState.gear > (car.lastGear or 0) and (car.lastGear or 0) > 0 and engineState.shiftDirection == 1
-			and engineState.throttle > 0.8 and (car.lastRpm or 0) > redline * 0.75 and math.random() < bigEventChance * 0.6 then
-			playPop(car, popVolume * 0.8, popFrequency > 0.7 and math.random() < 0.3)
-		end
-		-- limiter (not in one-pop mode: a chance on every fuel cut, ~7 a second, was the popcorn when revving)
-		if not POP_ONCE_PER_LIFT and engineState.limiterEvent and math.random() < bigEventChance then
-			playPop(car, popVolume * 0.8, not POP_ONCE_PER_LIFT and popFrequency > 0.7 and math.random() < 0.25)
-		end
-	end
+	updateBackfire(car, popVolume, deltaTime)
 	--[[
 		Anti-lag: the "DSG fart" on an upshift flat out high in the revs, the bang files (a recorded anti-lag
 		blat). Only the cars on sh_carlist's AudioEngine.CAR_ANTILAG (config.antiLag: dual-clutch / fast
 		automated gearboxes that cut the ignition on the shift, with a sports exhaust): on every car with
-		pops it made them all sound alike (the user). Independent of the pops (which are off for now).
+		pops it made them all sound alike (the user). Independent of the backfires (which skip its upshifts).
 		On every such upshift (the user: "100% of the time"; it was a chance, 0.4 + P), at full level
 		("slightly louder": was 0.8-1); the engine's loops dip under it (ANTILAG_DIP).
 	]]
@@ -1012,7 +1211,7 @@ local function updateSound(car, deltaTime)
 		and engineState.gear > (car.lastGear or 0) and (car.lastGear or 0) > 0 and engineState.shiftDirection == 1
 		and engineState.throttle > 0.8 and (car.lastRpm or 0) > config.redline * 0.75 then
 		local now = RealTime()
-		playPop(car, popVolume, true, POP_ONCE_PITCH)
+		playPop(car, popVolume, true, ANTILAG_PITCH)
 		car.lastPopAt, car.antilagAt = now, now
 	end
 	car.lastRpm = engineState.rpm

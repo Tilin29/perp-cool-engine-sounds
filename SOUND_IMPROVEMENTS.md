@@ -158,6 +158,24 @@ Kept up to date while working, so the next session can carry on from here.
   - The user: "make cars that use the DSG fart sound just slightly louder and 100% of the time": the anti-lag now
     plays on every flat-out upshift (over 0.75 x redline) of a car with pops > 0, at full level (was 0.8-1 x),
     baked 1 dB hotter (`BANG_OVER_SHIFT_DB` 7, `BANG_UNDER_FLAT_OUT_DB` -2): ~+2 dB. Peaks limited up to 7.7 dB.
+  - 2026-12-09, backfires: the user brought six pops recorded from one real car and a brief (BACKFIRE_AUDIO.md):
+    lift / upshift / overrun-crackle triggers scaled by revs (t^1.5) and an aggression, bursts of 1-6 at random
+    90-230 ms gaps (the recording's: 218, 134, 125, 141, 192 ms), each 1-2 dB down, shuffle bag, +-4% pitch, +-2 dB,
+    from the exhaust, low-passed with distance and in the cabin, a 1.5 dB engine duck. cl_engine `AudioEngine.BACKFIRE`
+    replaces the lift pops (POPS_ON_LIFT / POP_ONCE_PER_LIFT gone); one shared set (`sound/audio_engine/backfire/`,
+    dev/popgen/backfire.py) levelled per engine at runtime, the files left as recorded (mono). The bank pop1-5 files
+    are now unused. The anti-lag cars keep their blat on upshifts (no upshift backfire there).
+  - The user, first listen (drive demo): "sounds like claps or popcorn popping... maybe they're a bit too loud". Measured:
+    the recordings' energy sits at 320 Hz-2.5 kHz and dies in ~50 ms (a clap); the old pops were bass-led (under 160 Hz,
+    125-155 ms). backfire.py `to_pop`: 3.5 kHz low-pass, -6 dB at 700 Hz, a 115 -> 55 Hz thump at the onset; level 4 dB
+    down (2 dB under the on loop, perceived); lift bursts mostly 1-2 pops (at most 4), upshift / crackle 1, gaps 130-280 ms.
+    Then "too thuddy": the thump at 0.6 x (was 1.4), 140 -> 75 Hz over 40 ms (was 115 -> 55, 70 ms), low-pass 5 kHz (was 3.5),
+    clap dip -3 dB (was -6); distance / cabin versions 3 / 1.5 / 1.8 kHz. "It's back towards clap": now halfway between
+    the two (thump 1.0 x, 125 -> 65 Hz over 55 ms, low-pass 4.2 kHz, dip -4.5 dB; versions 2.2 / 1.2 / 1.4 kHz). "Maybe still too much of a pop and can be slightly quieter": low-pass
+    3.8 kHz, level 4.5 dB under the on loop (was 2). "Too clappy": the clap band scooped deeper and wider (-8 dB at
+    750 Hz, Q 0.6), the crack eased in over 6 ms (a clap is an instant slap), the thump 1.2 x. "Sounds like a drum. Can you
+    mix version 4 with version 6?": both shapes rendered and mixed 50/50 (backfire.py `SHAPES`), at the quieter level. "It lacks some punch": the thump starts at 160 Hz
+    and falls to 65 in ~30 ms (a kick's beater; was 125 Hz over 65 ms), level 1 dB up (3.5 dB under the on loop). "Make them quieter": 6.5 dB under.
   - (popgen-6, generated, superseded.) Knobs (popgen.py top): bass `PUFF` / `PUFF_WIDTH`
     (wider = lower); buzz vs rattle `FIRE_CHANCE` / `CRACK_JITTER`; length `POP_SECONDS_RANGE`; top `CRACK_TOP`,
     `SIZZLE`, `RING`.

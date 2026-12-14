@@ -24,7 +24,7 @@ EngineDebug.debugConVar = CreateConVar("audio_engine_debug", "1", FCVAR_ARCHIVE 
 
 -- the debug module's convars in audio_engine_settings
 hook.Add("audio_engine/settings", "audio_engine_debug", function(groups)
-	groups[#groups + 1] = { title = "Debug module", player = { "audio_engine_debug_overlay" }, server = { "audio_engine_debug" } }
+	groups[#groups + 1] = { title = "Debug module", player = { "audio_engine_debug_overlay", "audio_engine_backfire_overlay" }, server = { "audio_engine_debug" } }
 end)
 
 function EngineDebug.Enabled() return EngineDebug.debugConVar:GetBool() end

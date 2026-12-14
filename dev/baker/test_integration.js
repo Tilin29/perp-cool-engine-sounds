@@ -148,6 +148,8 @@ function findAll(pat) {
           for _, x in ipairs(b.bangs) do names[#names + 1] = x end
           -- a family bank may be baked at a higher redline (more bands), never a lower one
           if b.limiter.rpm < cfg.redline then miss[#miss + 1] = cfg.id .. " limiter below redline" end
+          -- the shared backfire pops' level for this engine (dev/popgen/backfire.py)
+          if #b.pops > 0 and not (E.BAKED_BACKFIRE and E.BAKED_BACKFIRE.gain[(E.Bank.BakedEntry(cfg) or {}).dir or ""]) then miss[#miss + 1] = cfg.id .. " no backfire gain" end
           if #b.layers < #cfg.bands then miss[#miss + 1] = cfg.id .. " band count" end
           for _, x in ipairs(names) do
             if not file.Exists("sound/" .. x, "GAME") then miss[#miss + 1] = x end
@@ -162,6 +164,17 @@ function findAll(pat) {
     if not env.baked then miss[#miss + 1] = "env not baked" end
     for _, k in ipairs({ "road", "wind", "turbo", "evhum", "bov1", "bov2" }) do
       if not (env[k] and file.Exists("sound/" .. env[k], "GAME")) then miss[#miss + 1] = "env " .. k end
+    end
+    local backfire = Bank.GetBackfire()
+    if not backfire then miss[#miss + 1] = "backfire set not found"
+    else
+      for _, variant in ipairs({ "near", "mid", "far", "cabin" }) do
+        if #backfire[variant] ~= backfire.count then miss[#miss + 1] = "backfire " .. variant .. " count" end
+        for _, x in ipairs(backfire[variant]) do
+          if not file.Exists("sound/" .. x, "GAME") then miss[#miss + 1] = x end
+          if not backfire.peak[x] then miss[#miss + 1] = x .. " (no peak)" end
+        end
+      end
     end
     __result(cars .. "\\t" .. nb .. "\\t" .. baked .. "\\t" .. table.concat(miss, "\\n"))`)
   const [cars, nb, baked, missing] = res.split('\t')
