@@ -4,8 +4,9 @@
 	the car's exit points), else an estimate (AudioEngine.CAR_SEATS) laid out from the car's driver
 	attachment: the front passenger mirrors the driver across the centre line, the back row behind them.
 	Use (E) on a car enters the free seat nearest to where you stand: at the driver's door that's the
-	driver's seat (Source's own entering, untouched), at any other door, or with a driver in, a
-	passenger seat. A seat is an invisible prisoner pod parented to the car, made only while someone
+	driver's seat (Source's own entering, untouched), with a driver in a passenger seat. With no driver,
+	E at a passenger door still takes the driver's seat (a tap, let go within LONG_PRESS); held that
+	long it takes the passenger seat. A seat is an invisible prisoner pod parented to the car, made only while someone
 	sits in it (40 cars x 4 standing pods would be 160 networked entities for nothing). Getting out
 	puts the passenger at the nearest of PERP's exit points that's clear, else beside their door (else
 	the other side, behind the car, on the roof).
@@ -24,6 +25,8 @@ local SEAT_ATTACHMENT = "vehicle_feet_passenger0"   -- where the sitting player'
 local DEFAULT_SEATS = 4
 local FRONT_PASSENGER = { -1, 0, 0 }
 local USE_COOLDOWN = 0.75   -- s: holding E would otherwise get straight back in after getting out
+local LONG_PRESS = 0.4      -- s: E held this long at a passenger door of a car with no driver = the passenger seat
+local USE_REACH = 120       -- units from the car's surface a held / tapped E still counts from
 local EXIT_GAP = 22         -- units between the car's side and the player's centre on getting out
 local EXIT_DROP = 128       -- units searched below an exit point for the ground
 local EXIT_LIFT = 16        -- PERP's exit points sit at the car's origin (the ground): looked for this much higher
@@ -91,13 +94,14 @@ local function seatTaken(vehicle, index)
 	return IsValid(pod) and IsValid(pod:GetDriver())
 end
 
--- index of the free seat nearest the player (0 = the driver's), nil when all are taken
-local function nearestFreeSeat(vehicle, seats, player)
+-- index of the free seat nearest the player (0 = the driver's), nil when all are taken;
+-- passengersOnly: never the driver's
+local function nearestFreeSeat(vehicle, seats, player, passengersOnly)
 	local standing = vehicle:WorldToLocal(player:GetPos())
 	standing.z = 0
 	local function distance(position) return standing:DistToSqr(Vector(position.x, position.y, 0)) end
 	local bestIndex, bestDistance
-	if not IsValid(vehicle:GetDriver()) then bestIndex, bestDistance = 0, distance(seats.driver) end
+	if not passengersOnly and not IsValid(vehicle:GetDriver()) then bestIndex, bestDistance = 0, distance(seats.driver) end
 	for index, seat in ipairs(seats) do
 		local seatDistance = distance(seat.position)
 		if not seatTaken(vehicle, index) and (not bestDistance or seatDistance < bestDistance) then
@@ -201,8 +205,56 @@ local function enterSeat(player, vehicle, seats, index)
 	end)
 end
 
+--[[
+	E at a passenger door of a car with no driver waits to see how long it's held (player.audioSeatPending):
+	let go before LONG_PRESS = the driver's seat (resolvePending from KeyRelease), held that long = the
+	passenger seat (the timer). Meanwhile Source's own use is held off (PlayerUse returns false while it waits).
+]]
+local function stillInReach(player, vehicle)
+	return IsValid(player) and IsValid(vehicle) and player:Alive() and not player:InVehicle()
+		and player:EyePos():DistToSqr(vehicle:NearestPoint(player:EyePos())) <= USE_REACH * USE_REACH
+end
+
+-- the driver's seat as Source's own use would give it (the gamemode's own PlayerUse and
+-- CanPlayerEnterVehicle asked first: ownership, jobs), else the nearest free passenger seat
+local function enterAsDriver(player, vehicle, seats)
+	if IsValid(vehicle:GetDriver()) then
+		local index = nearestFreeSeat(vehicle, seats, player, true)
+		if index then enterSeat(player, vehicle, seats, index) end
+		return
+	end
+	player.audioSeatAskingUse = true
+	local allowed = hook.Run("PlayerUse", player, vehicle) ~= false
+	player.audioSeatAskingUse = nil
+	if not allowed or hook.Run("CanPlayerEnterVehicle", player, vehicle, 0) == false then return end
+	-- (a tick later, as for the passenger seats: not from inside the key's own handling)
+	timer.Simple(0, function()
+		if stillInReach(player, vehicle) and not IsValid(vehicle:GetDriver()) and not isLocked(vehicle) then
+			player:EnterVehicle(vehicle)
+		end
+	end)
+end
+
+-- the pending E is over: the driver's seat for a tap, a passenger seat for a long press
+local function resolvePending(player, long)
+	local pending = player.audioSeatPending
+	if not pending then return end
+	player.audioSeatPending = nil
+	player.audioSeatUseAt = CurTime() + USE_COOLDOWN
+	local vehicle = pending.vehicle
+	if not stillInReach(player, vehicle) or isLocked(vehicle) then return end
+	if long then
+		local index = nearestFreeSeat(vehicle, pending.seats, player, true)
+		if index then enterSeat(player, vehicle, pending.seats, index) end
+	else
+		enterAsDriver(player, vehicle, pending.seats)
+	end
+end
+
 hook.Add("PlayerUse", "audio_engine_seats", function(player, entity)
+	if player.audioSeatAskingUse then return end   -- (enterAsDriver asking the others)
 	if not seatsConVar:GetBool() or entity:GetClass() ~= "prop_vehicle_jeep" then return end
+	if player.audioSeatPending then return false end
 	-- (false, not nil: nil let Source's own use through, so E held on into the cooldown could put a
 	-- passenger who'd just got in or out into the free driver's seat)
 	if (player.audioSeatUseAt or 0) > CurTime() or player.audioSeatUseHeld then return false end
@@ -212,6 +264,17 @@ hook.Add("PlayerUse", "audio_engine_seats", function(player, entity)
 	if #seats == 0 then return end
 	local index = nearestFreeSeat(entity, seats, player)
 	if not index or index == 0 or isLocked(entity) then return end
+	if not IsValid(entity:GetDriver()) then
+		-- no driver: a tap takes the driver's seat, a long press this passenger seat
+		local pending = { vehicle = entity, seats = seats }
+		player.audioSeatPending = pending
+		timer.Simple(LONG_PRESS, function()
+			if IsValid(player) and player.audioSeatPending == pending and player:KeyDown(IN_USE) then
+				resolvePending(player, true)
+			end
+		end)
+		return false
+	end
 	player.audioSeatUseAt = CurTime() + USE_COOLDOWN
 	enterSeat(player, entity, seats, index)
 
@@ -297,7 +360,9 @@ end
 -- The E that got you out is still down, and it went on to put you in the nearest free seat:
 -- out of the driver's seat, now and then the passenger's
 hook.Add("KeyRelease", "audio_engine_seats", function(player, key)
-	if key == IN_USE then player.audioSeatUseHeld = nil end
+	if key ~= IN_USE then return end
+	player.audioSeatUseHeld = nil
+	resolvePending(player, false)   -- (a long press was already resolved by its timer)
 end)
 
 -- Getting out you keep looking the way you looked in the car: the game turns you to the seat's
