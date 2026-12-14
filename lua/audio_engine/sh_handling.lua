@@ -123,6 +123,11 @@ local HANDLING_DEFAULTS = {
 	separateSkin = 4,       -- inches of box overlap left alone (the boxes overlap when the hulls just touch)
 	separateRate = 8,       -- per second: separating speed per inch of overlap past the skin
 	separateMax = 3,        -- m/s at most
+	-- body lean (sv_handling steadyRoll, every car, model on or off, set as a car spawns): each axle's
+	-- anti-roll bar raised to at least antiRoll x its spring constant. Most PERP scripts have none
+	-- (stabilizerconstant 0), so cars leaned far over in every turn (the user, 2026-12-15); test_car.txt
+	-- has about 1 (110 spring, 120 bar). 0 = the scripts' own
+	antiRoll = 1,
 }
 -- the same table over a Lua refresh (cars hold it through Handling.SettingsFor), set to this file's
 -- values on every load; values tuned live in the debug menu are put back on top by it

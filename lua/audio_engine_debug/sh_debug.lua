@@ -24,7 +24,7 @@ EngineDebug.debugConVar = CreateConVar("audio_engine_debug", "1", FCVAR_ARCHIVE 
 
 -- the debug module's convars in audio_engine_settings
 hook.Add("audio_engine/settings", "audio_engine_debug", function(groups)
-	groups[#groups + 1] = { title = "Debug module", player = { "audio_engine_debug_overlay" }, server = { "audio_engine_debug" } }
+	groups[#groups + 1] = { title = "Debug module", player = { "audio_engine_debug_overlay", "audio_engine_backfire_overlay" }, server = { "audio_engine_debug" } }
 end)
 
 function EngineDebug.Enabled() return EngineDebug.debugConVar:GetBool() end
@@ -91,6 +91,7 @@ EngineDebug.TUNABLES = {
 	{ "HANDLING", "separateSkin", 0, 20, 1, "Overlapping cars: box overlap left alone (inches)" },
 	{ "HANDLING", "separateRate", 0, 30, 1, "Overlapping cars: push per inch of overlap (per s)" },
 	{ "HANDLING", "separateMax", 0, 10, 1, "Overlapping cars: push at most (m/s)" },
+	{ "HANDLING", "antiRoll", 0, 5, 2, "Body lean: anti-roll bar at least x the spring (0 = script's; cars spawned after)" },
 }
 
 -- AudioEngine.HANDLING values tuned live, as text for Global2 audio_dbg_handling ("key=value,key=value")

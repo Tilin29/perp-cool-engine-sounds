@@ -199,8 +199,12 @@ local function addSpawnEntry(entryId, name, carConfig, perpScript, category, ski
 		script, info = TEST_SCRIPT, "generic test handling with PERP's values (PERP's vehicle scripts aren't mounted)"
 		fallbackCount = fallbackCount + 1
 	end
+	-- spawn icon: the base car's photo from PERP's car site (materials/entities/perp_<carId>.png, cropped to the
+	-- car), so job vehicles show their car's too; the work vehicles have none (sandbox's default)
+	local icon = "entities/perp_" .. carConfig.carId .. ".png"
 	list.Set("Vehicles", entryId, {
 		Name = name,
+		IconOverride = file.Exists("materials/" .. icon, "GAME") and icon or nil,
 		Class = "prop_vehicle_jeep",
 		Category = category,
 		Author = "PERPHeads / TDM",

@@ -2,24 +2,25 @@
   Offline drive demo: the addon's real drivetrain (sh_drivetrain.lua, fitted gears from
   sh_presets.lua) runs a scripted drive, and the car's baked WAVs are mixed the way cl_engine.lua
   plays them (log-spaced band cross-fade with pitch, on/off throttle layers, limiter loop, turbo
-  whistle and blow-off, supercharger whine, road and wind, start-up one-shot, pops on a lift).
+  whistle and blow-off, supercharger whine, road and wind, start-up one-shot, backfires).
   The car's speed comes from the gear spacing's acceleration model (E.GearAccel), not Source.
   Heard from the driver's seat: no Doppler, pass-by or headroom.
 
     node dev/drive_demo/render.js "Audi S5" "Volvo S60" ...   -> dev/drive_demo/out/<car>.wav
 
-  DRIVE=pops: blips in neutral, then lifts in gear; POPLOG=1 prints each pop; POP_ONCE=0 plays the burble
-  instead of cl_engine's one pop per lift.
+  DRIVE=pops: blips in neutral, then lifts in gear; POPLOG=1 prints each trigger and pop. The backfires
+  mirror cl_engine's controller with its own AudioEngine.BACKFIRE values (read from cl_engine.lua), the
+  near files (BF_VARIANT=cabin / mid / far: that version; cabin also BACKFIRE.cabinDb down); not mirrored:
+  the headroom, the exhaust position, the light.
   AE_SOUND=<dir> plays a test bake instead (bake.js --out <dir> --only ...: its WAVs and its
   <dir>/cl_baked.lua; the env bank stays the addon's); AE_OUT=<dir> writes there.
 */
 const fs = require('fs'), path = require('path')
 const { LuaFactory } = require(path.resolve(__dirname, '../baker/node_modules/wasmoon'))
 const ADDON = path.resolve(__dirname, '../..'), LUA = path.join(ADDON, 'lua/audio_engine')
-// one pop per lift at most, as cl_engine's POP_ONCE_PER_LIFT (POP_ONCE=0: the burble)
-const POP_ONCE = process.env.POP_ONCE !== '0'
-// cl_engine's POPS_ON_LIFT (off for now; POP_LIFT=1 plays them)
-const POPS_ON_LIFT = process.env.POP_LIFT === '1'
+// cl_engine's AudioEngine.BACKFIRE table, run as Lua below (kept in step with the game by reading it)
+const BACKFIRE_LUA = (fs.readFileSync(path.join(ADDON, 'lua/audio_engine/cl_engine.lua'), 'utf8').match(/\nAudioEngine\.BACKFIRE = \{[\s\S]*?\n\}/) || [''])[0]
+const BF_VARIANT = process.env.BF_VARIANT || 'near'
 const OUT = process.env.AE_OUT || path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recursive: true })
 const SOUND = process.env.AE_SOUND || path.join(ADDON, 'sound/audio_engine')
 const SR = 44100, FPS = 60
@@ -118,7 +119,7 @@ __result(table.concat({ bk.dir, table.concat(L, " "), table.concat(tr, " "), bk.
 	bk.start.fadeAt, bk.start.dur, bk.startEmo and bk.startEmo.fadeAt or 0, bk.startEmo and bk.startEmo.dur or 0, table.concat(se, " "),
 	cfg.emotionStart and 1 or 0, string.format("%.0f", DT.EmotionFlare(cfg)), cfg.turbo and 1 or 0, cfg.profile.bov and 1 or 0,
 	cfg.supercharger or "", cfg.scPitch or 1, cfg.profile.pops or 0, bk.pops or 0, cfg.volume or 1, cfg.topSpeed, table.concat(ends, "/"),
-	cfg.engineName, cfg.electric and 1 or 0, cfg.antiLag and 1 or 0, table.concat(out, ";") }, "|"))
+	cfg.engineName, cfg.electric and 1 or 0, cfg.antiLag and 1 or 0, E.BAKED_BACKFIRE and E.BAKED_BACKFIRE.gain[bk.dir] or 1, table.concat(out, ";") }, "|"))
 `
 
 ;(async () => {
@@ -132,6 +133,16 @@ __result(table.concat({ bk.dir, table.concat(L, " "), table.concat(tr, " "), bk.
   for (const b of phys.split('\n\t["').slice(1)) { const s = b.split('"]')[0], g = k => { const m = b.match(new RegExp(k + ' = ([\\d.]+)')); return m ? +m[1] : 0 }
     pl += `PHYS[${JSON.stringify(s)}]={hp=${g('horsepower')},mph=${g('maxspeed')},mass=${g('massoverride') || 1500}}\n` }
   await L.doString(pl)
+  // the backfire values, as JSON (numbers, booleans and lists of numbers)
+  await L.doString(`local AudioEngine = AUDIO_ENGINE ${BACKFIRE_LUA}
+    local parts = {}
+    for k, v in pairs(AudioEngine.BACKFIRE or {}) do
+      parts[#parts + 1] = string.format("%q:", k) .. (type(v) == "table" and "[" .. table.concat(v, ",") .. "]" or tostring(v))
+    end
+    __result("{" .. table.concat(parts, ",") .. "}")`)
+  const B = JSON.parse(res)
+  if (!B.gap) throw new Error('AudioEngine.BACKFIRE not found in cl_engine.lua')
+  const BF_DIR = path.join(ADDON, 'sound/audio_engine/backfire'), BF_STEM = { near: 'pop', mid: 'mid', far: 'far', cabin: 'cabin' }[BF_VARIANT]
   const env = path.join(ADDON, 'sound/audio_engine', (fs.readdirSync(path.join(ADDON, 'sound/audio_engine')).find(d => d.startsWith('env_'))))
   const cache = {}; const W = f => cache[f] || (cache[f] = readWav(f))
   for (const name of process.argv.slice(2)) {
@@ -139,7 +150,7 @@ __result(table.concat({ bk.dir, table.concat(L, " "), table.concat(tr, " "), bk.
     await L.doString(LUA_DRIVE)
     if (res.startsWith('ERR')) { console.log(name, res); continue }
     const f = res.split('|')
-    const [dir, layersS, trimsS, limRpm, redline, sFade, sDur, eFade, eDur, emoS, emo, flare, turbo, bov, sc, scPitch, pops, nPops, volume, top, ends, engine, electric, antiLag, framesS] = f
+    const [dir, layersS, trimsS, limRpm, redline, sFade, sDur, eFade, eDur, emoS, emo, flare, turbo, bov, sc, scPitch, pops, nPops, volume, top, ends, engine, electric, antiLag, backfireGain, framesS] = f
     const layers = layersS.split(' ').map(Number), trims = trimsS ? trimsS.split(' ').map(Number) : layers.map(() => 1)
     const frames = framesS.split(';').map(r => r.split(',').map(Number))
     const D = path.join(SOUND, dir), red = +redline
@@ -153,9 +164,9 @@ __result(table.concat({ bk.dir, table.concat(L, " "), table.concat(tr, " "), bk.
     const start = W(startF)
     const SCB = [375, 750, 1500, 3000, 6000]
     const scOn = sc ? SCB.map((_, k) => W(path.join(env, `sc_${sc}_${k + 1}.wav`))) : null, scOff = sc ? SCB.map((_, k) => W(path.join(env, `sc_${sc}_${k + 1}_off.wav`))) : null
-    const popsW = []; for (let i = 1; i <= +nPops; i++) popsW.push(W(path.join(D, `pop${i}.wav`)))
+    const popsW = []; for (let i = 1; i <= 6; i++) popsW.push(W(path.join(BF_DIR, `${BF_STEM}${i}.wav`)))
     const bangsW = []; for (let i = 1; i <= 3; i++) { const f = path.join(D, `bang${i}.wav`); if (fs.existsSync(f)) bangsW.push(W(f)) }
-    let lastGear = 0, lastRpm = 0, lastPopAt = -1, antilagAt = -1, liftArmed = false
+    let lastGear = 0, lastRpm = 0, lastPopAt = -1, antilagAt = -1, duckAt = -1, pedalHighAt = null, burst = null, readyAt = 0, bag = [], lastIndex = 0
     const N = Math.ceil(frames.length * SR / FPS) + SR, out = new Float32Array(N)
     // a voice: a loop (or one-shot) played at a pitch, its volume gliding per sample
     const voices = new Map()
@@ -165,7 +176,7 @@ __result(table.concat({ bk.dir, table.concat(L, " "), table.concat(tr, " "), bk.
     const stems = process.env.STEMS ? { motor: new Float32Array(N), hum: new Float32Array(N), road: new Float32Array(N), other: new Float32Array(N) } : null
     const stemOf = (vo) => /^(on|off)\d|^lim$/.test(vo.key) ? 'motor' : vo.key === 'evhum' ? 'hum' : vo.key === 'road' || vo.key === 'wind' ? 'road' : 'other'
     const shots = []
-    const spf = SR / FPS; let thrS = 0, limW = 0, xr = null, loopGain = 0, scThr = 0, lastThr = 0, burble = null, nextPop = -1, rr = Math.random
+    const spf = SR / FPS; let thrS = 0, limW = 0, xr = null, loopGain = 0, scThr = 0, lastThr = 0, rr = Math.random
     let seed = 7; rr = () => (seed = (seed * 16807) % 2147483647) / 2147483647
     shots.push({ w: start, pos: 0, vol: 0.9, pitch: 1 })
     if (+electric) shots.push({ w: W(path.join(env, 'evpowerup.wav')), pos: 0, vol: 0.03, pitch: 1 })   // cl_engine EV_POWERUP_VOLUME
@@ -187,7 +198,8 @@ __result(table.concat({ bk.dir, table.concat(L, " "), table.concat(tr, " "), bk.
       const gBase = 0.62 * loopGain * +volume * (+electric ? EV_VOLUME : 1)
       // cl_engine's ANTILAG_DIP: the engine's loops dip 8 dB under the upshift anti-lag (0.08 s, back over 0.17 s)
       const antilagAge = t - antilagAt, dip = antilagAge < 0.08 ? 0.4 : antilagAge < 0.25 ? 1 - 0.6 * (1 - (antilagAge - 0.08) / 0.17) : 1
-      const g = gBase * dip
+      // and cl_engine's backfire duck (BACKFIRE.duckDb for duckTime s)
+      const g = gBase * Math.min(dip, t - duckAt < B.duckTime ? 10 ** (-B.duckDb / 20) : 1)
       for (let i = 0; i < n; i++) {
         const wi = w[i] * (1 - limW) * g * trims[i], pitch = Math.min(2.5, rpm / layers[i])
         const a = voice('on' + i, on[i], true), b = voice('off' + i, off[i], true)
@@ -216,41 +228,39 @@ __result(table.concat({ bk.dir, table.concat(L, " "), table.concat(tr, " "), bk.
           const a = voice('sc' + k, scOn[k], true), b = voice('sco' + k, scOff[k], true)
           a.target = scVol * wk * scThr; b.target = scVol * wk * (1 - scThr) * 0.5; a.pitch = b.pitch = Math.min(2.55, scE / SCB[k]) }
       }
-      // pops: cl_engine's burble (each pop file one burst of cracks; see the comment there). Not mirrored: the
-      // bang files (the closing one is a loud pop here), lone pops for P < 0.35, the idle floor
-      const P = +pops
-      if (P > 0 && popsW.length) {
-        const popShot = (vol) => (process.env.POPLOG && console.log("pop", t.toFixed(2), Math.round(rpm), gear), shots.push({ w: popsW[Math.floor(rr() * popsW.length)], pos: 0, vol: 0.7 * g * vol, pitch: 0.92 + 0.16 * rr(), at: fi }))
-        // a lift as cl_engine finds it: the pedal over 0.8 arms it, under 0.5 fires it
-        if (+pedal > 0.8) liftArmed = true
-        const lifted = liftArmed && +pedal < 0.5; if (lifted) liftArmed = false
-        if (lifted && rpm > red * 0.5) { if (process.env.POPLOG) console.log('lift', t.toFixed(2), Math.round(rpm), +gear)
-          nextPop = -1
-          if ((!POP_ONCE || POPS_ON_LIFT) && rr() < (POP_ONCE ? 1.4 * P : 0.3 + 0.65 * P)) {
-            burble = { start: t, dur: 0.5 + 2 * P, free: +gear === 0, endRpm: 0.55 * rpm }
-            nextPop = t + (POP_ONCE ? 0.06 + 0.04 * rr() : P >= 0.6 ? 0.03 + 0.09 * rr() : 0.2 + 0.15 * rr())
-            burble.bang = rr() < 0.6 * P * P ? t + (burble.free ? 0.3 + 0.4 * rr() : burble.dur * (0.6 + 0.35 * rr())) : null
-          }
+      // backfires: cl_engine's updateBackfire (see AudioEngine.BACKFIRE there)
+      const between = (r) => r[0] + (r[1] - r[0]) * rr()
+      const weighted = (weights, cap) => { const n = Math.min(cap, weights.length); let total = 0; for (let i = 0; i < n; i++) total += weights[i]
+        let pick = rr() * total; for (let i = 0; i < n; i++) { pick -= weights[i]; if (pick <= 0) return i + 1 } return 1 }
+      const aggression = +pops * B.aggression
+      if (+pedal > B.liftFrom) pedalHighAt = t
+      const lifted = +pedal < B.liftTo && pedalHighAt != null && t - pedalHighAt <= B.liftWindow; if (lifted) pedalHighAt = null
+      const upshifted = +gear > lastGear && lastGear > 0 && +upshifting && +pedal > B.upshiftPedal
+      const startBurst = (kind, count) => { burst = { kind, left: count, level: 1, nextAt: t + between(B.firstDelay) }; if (process.env.POPLOG) console.log(kind, 'burst of', count, 'at', t.toFixed(2), Math.round(rpm), 'rpm') }
+      const chanceAbove = (floor, revs) => Math.min(1, Math.max(0, (revs - floor * red) / ((1 - floor) * red))) ** B.curve
+      if (!+run || t < sdur + 0.1) burst = null
+      else if (burst) {
+        if ((burst.kind !== 'upshift' && +pedal > B.liftFrom) || rpm < red * B.crackleFloor) { burst = null; readyAt = t + between(B.cooldown) }
+        else if (t >= burst.nextAt) {
+          if (!bag.length) { bag = [1, 2, 3, 4, 5, 6]; for (let i = 5; i > 0; i--) { const j = Math.floor(rr() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]] }
+            if (bag[5] === lastIndex) [bag[5], bag[0]] = [bag[0], bag[5]] }
+          const index = bag.pop(); lastIndex = index
+          const vol = gBase * +backfireGain * B.gain * burst.level * 10 ** ((rr() * 2 - 1) * B.levelSpreadDb / 20) * (BF_VARIANT === 'cabin' ? 10 ** (B.cabinDb / 20) : 1)
+          const pitch = 1 + ((rr() * 2 - 1) * B.pitchSpread + B.rpmPitch * Math.min(1, rpm / red)) / 100
+          shots.push({ w: popsW[index - 1], pos: 0, vol: Math.min(1, vol), pitch: Math.round(pitch * 100) / 100, at: fi })
+          if (process.env.POPLOG) console.log('  pop', index, t.toFixed(3), Math.round(rpm), 'rpm', (20 * Math.log10(burst.level)).toFixed(1), 'dB')
+          duckAt = t; burst.left--; burst.level *= 10 ** (-between(B.decayDb) / 20)
+          if (burst.left <= 0) { burst = null; readyAt = t + between(B.cooldown) } else burst.nextAt = t + between(B.gap)
         }
-        if (+pedal > 0.6) nextPop = -1   // back on the throttle (cl_engine: the pedal)
-        if (POP_ONCE && burble && nextPop >= 0 && t >= nextPop && sThr < 0.04 && rpm > red * 0.35 && t - lastPopAt < 0.3) nextPop = -1
-        else if (POP_ONCE && burble && nextPop >= 0 && t >= nextPop && sThr < 0.04 && rpm > red * 0.35) {
-          lastPopAt = t
-          // cl_engine's POP_ONCE_PER_LIFT: one pop, random level and a wider pitch (bangs not mirrored)
-          shots.push({ w: popsW[Math.floor(rr() * popsW.length)], pos: 0, vol: gBase * (0.8 + 0.2 * rr()), pitch: 0.96 + 0.08 * rr(), at: fi })
-          if (process.env.POPLOG) console.log("pop", t.toFixed(2), Math.round(rpm), gear)
-          nextPop = -1
-        } else if (burble && nextPop >= 0 && t >= nextPop && sThr < 0.04 && rpm > red * 0.35) {
-          const age = (t - burble.start) / burble.dur
-          if (age >= 1 || (burble.free && rpm < burble.endRpm)) nextPop = -1
-          else if (burble.bang && t >= burble.bang) { popShot(0.85 + 0.15 * rr()); nextPop = -1 }
-          else {
-            const intensity = age < 0.7 ? 1 : (1 - age) / 0.3
-            popShot((0.6 + 0.4 * rr()) * (0.6 + 0.4 * intensity))
-            nextPop = t + (0.15 + 0.3 * rr()) / (0.5 + P) / Math.max(0.35, intensity)
-            if (burble.bang && nextPop > burble.bang && t < burble.bang) nextPop = burble.bang
-          }
-        }
+      } else if (aggression > 0 && t >= readyAt) {
+        if (lifted && rpm > red * B.liftFloor) { const chance = Math.min(1, chanceAbove(B.liftFloor, rpm) * aggression)
+          if (process.env.POPLOG) console.log('lift', t.toFixed(2), Math.round(rpm), 'chance', chance.toFixed(2))
+          if (rr() < chance) startBurst('lift', weighted(B.liftWeights, 1 + Math.floor(aggression * 5))) }
+        else if (upshifted && !+antiLag && lastRpm > red * B.upshiftFloor) { const chance = B.upshiftChance * Math.min(1, aggression) * chanceAbove(B.upshiftFloor, lastRpm)
+          if (process.env.POPLOG) console.log('upshift', t.toFixed(2), Math.round(lastRpm), 'chance', chance.toFixed(2))
+          if (rr() < chance) startBurst('upshift', weighted(B.upshiftWeights, 2)) }
+        else if (+pedal < B.cracklePedal && rpm < lastRpm && rpm > red * B.crackleFloor && sThr < 0.04) {
+          if (rr() < B.crackleRate * aggression * chanceAbove(B.crackleFloor, rpm) * dt) startBurst('crackle', weighted(B.crackleWeights, 2)) }
       }
       // the upshift anti-lag (cl_engine: AudioEngine.CAR_ANTILAG cars only, every flat-out upshift from over 0.75 x redline, full level, a bang file)
       if (+antiLag && bangsW.length && +gear > lastGear && lastGear > 0 && +upshifting && lastRpm > red * 0.75) {

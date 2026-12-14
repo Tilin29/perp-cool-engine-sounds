@@ -7,8 +7,9 @@
 	  * one seamless loop per rpm band, on throttle and off throttle (with each band's trim)
 	  * a rev-limiter loop
 	  * start-up one-shots (normal and "emotion" start), a shut-down one-shot
-	  * pops and bangs
-	and the shared env bank holds road, wind, turbo, blow-off, the EV sounds and the supercharger.
+	  * pops and bangs (the bangs are the upshift anti-lag; the pops are unused since the shared backfire set)
+	and the shared env bank holds road, wind, turbo, blow-off, the EV sounds and the supercharger;
+	the backfire set (Bank.GetBackfire) the overrun pops every engine plays.
 ]]
 
 local AudioEngine = AUDIO_ENGINE
@@ -68,6 +69,8 @@ local function bakedBank(config)
 		end
 	end
 	bank.stop = { name = pathOf("stop"), dur = manifest.stop.dur }
+	-- the shared backfire pops' level for this engine (E.BAKED_BACKFIRE.gain, dev/popgen/backfire.py)
+	bank.backfireGain = AudioEngine.BAKED_BACKFIRE and AudioEngine.BAKED_BACKFIRE.gain[manifest.dir] or 1
 	for i = 1, manifest.pops do bank.pops[i] = pathOf("pop" .. i) end
 	for i = 1, manifest.bangs do bank.bangs[i] = pathOf("bang" .. i) end
 	for stem, peak in pairs(manifest.peak) do
@@ -93,15 +96,45 @@ local function bakedEnv()
 	return bank
 end
 
--- the shared bank (nil without the content: looked for again every ENV_RETRY seconds, not every frame)
+--[[
+	The backfire pops every engine shares (E.BAKED_BACKFIRE, dev/popgen/backfire.py): six recordings of
+	one real car, each as heard close by (near), from MID / FAR off (low-passed) and inside the car
+	(cabin): { count, near = { names }, mid, far, cabin, peak[name] }.
+]]
+local BACKFIRE_VARIANTS = { near = "pop", mid = "mid", far = "far", cabin = "cabin" }
+local function bakedBackfire()
+	local manifest = AudioEngine.BAKED_BACKFIRE
+	local pathOf = bakedFiles(manifest, "pop1")
+	if not pathOf then return nil end
+	local set = { count = manifest.count, peak = {} }
+	for variant, stem in pairs(BACKFIRE_VARIANTS) do
+		set[variant] = {}
+		for i = 1, manifest.count do
+			local name = pathOf(stem .. i)
+			set[variant][i] = name
+			set.peak[name] = manifest.peak[stem .. i] or 0.95
+			util.PrecacheSound(name)
+		end
+	end
+	return set
+end
+
+-- the shared banks (nil without the content: looked for again every ENV_RETRY seconds, not every frame)
 local ENV_RETRY = 5
-local envLookedAt = -math.huge
+local envLookedAt, backfireLookedAt = -math.huge, -math.huge
 function Bank.GetEnv()
 	if not Bank.env and RealTime() - envLookedAt >= ENV_RETRY then
 		envLookedAt = RealTime()
 		Bank.env = bakedEnv()
 	end
 	return Bank.env
+end
+function Bank.GetBackfire()
+	if not Bank.backfire and RealTime() - backfireLookedAt >= ENV_RETRY then
+		backfireLookedAt = RealTime()
+		Bank.backfire = bakedBackfire()
+	end
+	return Bank.backfire
 end
 
 -- (warned once per engine: its sounds aren't in the content)
@@ -127,5 +160,6 @@ function Bank.Get(config, fallback)
 	return nil
 end
 
-hook.Add("InitPostEntity", "audio_engine_bank", Bank.GetEnv)
-if IsValid(LocalPlayer()) then Bank.GetEnv() end -- lua refresh / late load
+local function loadSharedBanks() Bank.GetEnv(); Bank.GetBackfire() end
+hook.Add("InitPostEntity", "audio_engine_bank", loadSharedBanks)
+if IsValid(LocalPlayer()) then loadSharedBanks() end -- lua refresh / late load
