@@ -31,30 +31,48 @@ What real engines and pops measure like against ours, and the targets for the ne
   on their own scripts (`_cop`, `_medic`, `dodgeramff`...), job livery = skin 11 on TDM models (0-10 paint, 12 often chief; Crown Vic
   11 taxi / 12 police). Left out: perp2/bus, tdmcars/airtug (raw .wav engine sounds, can't be muted), porcycle (pedal), lee/subimpreza/
   perp2/towtruck (no model in the content packs). CrSk GT63s/Phantom materials ship without models.
-  Stock pops/BOV are per car, not per preset: `CAR_POPS[name]` (frequency, unlisted = off), `CAR_BOV[name]` (audible stock
+  Stock pops/BOV are per car, not per preset: `CAR_POPS[name]` (frequency, unlisted = off; 47 cars (Civic Type R, Evo VIII, 370Z dropped later that day) and the 19 on `CAR_NO_FLAME` set by the user 2026-12-14 on the Backfire Tuning page, claude.ai artifact 3pRThaQ3FewFdLQ5CNWBuk, photos from cars.perpheads.com; the same crops are the spawn icons `materials/entities/perp_<carId>.png`), `CAR_BOV[name]` (audible stock
   blow-off only), volumes `STOCK_POP_VOLUME` 0.7 / `STOCK_BOV_VOLUME` 0.6, applied in `CarStockProfile` (runtime only: no re-bake).
   Preset pops/bov are just the starting point when retuning in the menu. Big pop events scale with pops^2 (cl_engine).
-  Pop timing (cl_engine, 2026-11-27, after recordings: SOUND_IMPROVEMENTS.md section 1; each pop file is one burst, the bursts'
-  rhythm is made at runtime): a lift over half redline pops with chance 0.3 + 0.65 P, starting 0.03-0.12 s later (P >= 0.6) or
-  0.2-0.35 s; bursts (0.15-0.45 s) / (0.5 + P) apart, steady, easing over the last 30% of the window (in gear 0.5 + 2 P s; in
-  neutral until the revs fall under max(1.6 x idle, 0.55 x the lift's)); 0.6 P^2: a louder closing bang; P < 0.35: one or two
-  lone pops. Back on the throttle ends it; a long coast only pops now and then (a per-frame chance spread lone pops over every
-  coast: popcorn). `playPop` never repeats one of the last two names (a repeat cuts the one still ringing); `popPeakLoad` decays
-  at 0.06 s. LIFT POPS ARE OFF for now (`POPS_ON_LIFT = false`, the user: "let's remove the pops for now"; the upshift anti-lag
-  stays; the drive demo's `POP_LIFT=1` plays them). A lift = the pedal (`engineState.throttle`) over 0.8 arms `car.liftArmed`, under 0.5 fires it (it was "over 0.8 last
-  frame, under 0.5 now": the throttle falls ~0.12 a frame at 60 fps, so lifts only registered under ~23 fps and the pops heard
-  revving were the limiter's random ones); back on the throttle = the pedal over 0.6 (not the sound throttle, still ~0.4 then).
-  `POP_ONCE_PER_LIFT` (top of cl_engine, true: the user's trial): instead of the burble a lift pops at most once, chance
-  min(1, 1.4 P) (0.6 + 0.4 P made the GTI, P 0.1, pop on most lifts: "acts like a pressure relief valve", the user), always
-  0.06-0.1 s after the lift, `POP_MIN_GAP` 0.3 s apart, a random pop file, level 0.8-1, pitch
-  `POP_ONCE_PITCH` 96-104% (the user: only slight); no odd coast pops, no limiter pops (a chance per fuel cut, ~7 a second, was
-  the "popcorn when revving"); the bang files (the recorded anti-lag blat) play on EVERY flat-out upshift over 0.75 x redline
+  Backfires (cl_engine `AudioEngine.BACKFIRE` + `updateBackfire`, 2026-12-09, after the user's brief BACKFIRE_AUDIO.md (Downloads, not in
+  the repo) with six one-shot pops recorded from one real car, `dev/popgen/natural/` (the user's; source and licence not stated): the overrun pops
+  of every car on CAR_POPS, replacing the old lift pops (the burble / POP_ONCE_PER_LIFT / POPS_ON_LIFT, off since 2026-11-27: the bank's pop1-5
+  files are now unused, still shipped). Shared by every engine (`Bank.GetBackfire`, `sound/audio_engine/backfire/`). As recorded they sounded
+  "like claps or popcorn popping" (the user: energy at 320 Hz-2.5 kHz, gone in ~50 ms; the old pops were mostly under 160 Hz, ringing 125-155 ms),
+  so backfire.py's `to_pop` reshapes each: two shapes (`SHAPES`) mixed 50/50, each a low-pass, a dip of the clap band,
+  a 160 -> 65 Hz thump under the onset (sweep 30 ms, decay 55 ms; 125 Hz over 65 ms "lacks some punch"): take 4 (4.2 kHz, -4.5 dB at 700 Hz, instant crack, thump 1.0 x the crack's peak; "maybe
+  still too much of a pop") and take 6 (3.8 kHz, -8 dB at 750 Hz, crack eased in over 6 ms, 1.2 x; "sounds like a drum"), the user's "mix version 4
+  with version 6"; earlier takes "too thuddy" (3.5 kHz / -6 dB / 1.4 x / 70 ms) and "back towards clap" (5 kHz / -3 dB / 0.6 x / 40 ms); mono, -1 dBFS;
+  mid<n> / far<n> / cabin<n> low-passed 2.2 / 1.2 / 1.4 kHz (Source has no per-sound filter: picked
+  per pop from `midFrom` 35 m, `farFrom` 80 m, inside the car in first person = cabin, `cabinDb` -6). Level per engine
+  `E.BAKED_BACKFIRE.gain[dir]` (cl_baked.lua, `bank.backfireGain`): perceived 6.5 dB under the on loop at 60% redline (was +2, the
+  old pops' level: "maybe they're a bit too loud", the user; then -2, "slightly quieter"; then -4.5, "lacks some punch"; then -3.5, "make them quieter"). `dev/popgen/backfire.py <root> --write` (plain Python, no
+  numpy) writes the files and that block. Triggers, chance t^`curve` 1.5 x aggression (t = the revs between the trigger's floor and
+  redline; aggression = CAR_POPS x `aggression` 2): a lift (pedal over 0.6 to under 0.2 within 0.15 s) over 0.55 x redline: a burst of 1-6
+  (now mostly 1-2, weights 3 / 3 / 1.5 / 0.5; at most 1 + 5 x aggression; was 1-6 weighted 2-4 at 90-230 ms gaps: popcorn); a flat-out upshift over 0.6 x redline, chance 0.8 x min(1, aggression) x t^1.5: 1 pop (not on
+  CAR_ANTILAG cars: their upshift is the blat); a coast (pedal ~0, revs falling, over 0.45 x redline): `crackleRate` 0.5 x aggression x
+  t^1.5 single pops a second. Pops 130-280 ms apart at random, each 1-2 dB down, first 20-60 ms after the trigger; back on the throttle
+  or the revs under 0.45 x redline end a burst (an upshift's runs on); 0.4-0.8 s cooldown after. Each pop: a shuffle bag of the six (never
+  twice running), pitch +-4% (+ up to 5% with the revs), +-2 dB, no Doppler, played with `EmitSound` in the middle of the exhaust tips (flames out of every tip at once, each missing one pop in `muzzleMiss` 0.12, never all) (the models' `exhaust` /
+  `exhaust2` attachments; over them the tips picked in game, sh_carlist `AudioEngine.CAR_EXHAUSTS[model]` { Vector local } (26 models picked by the user 2026-12-15; the Chiron's on its render box, its mesh unreadable; `CAR_EXHAUST_YAW[model]` turns a model's flames from straight back, + = to the right: the Bowler's side pipe 60), debug `audio_engine_exhaust_pick` (the outermost mesh point within 3 in of the aim line, `util.GetModelMeshes`; the render box sat behind the pipes) / `_pick_mirror` (+ its mirror across the centre line between the wheels, nudged and undone as a pair) / `_nudge` / `_undo` / `_clear` / `_print`, `audio_engine_exhaust_show`; else the body's rear) at the car's sound level + 3, in its tunnel DSP; the engine's loops duck 1.5 dB
+  for 80 ms; inside the pops' headroom (POP_HEADROOM). No cap on overlapping pops (the user, 2026-11-26). Hook `audio_engine/backfire`
+  (vehicle, intensity, position) per pop + a 0.06 s orange DynamicLight (index 0x50000 + EntIndex; `flash` off since 2026-12-14, the user: just the flame) and a flame out of the back, drawn riding on the car (`muzzle`, `muzzleScale` x the pop's level, `muzzleLength` / `muzzleWidth` / `muzzleLife`: an HL2 muzzle-flash beam, no glow; util.Effect "MuzzleEffect" stayed where it was fired, the car drove out of it; per car off: sh_carlist `CAR_NO_FLAME` -> `config.popFlame`; 2026-12-14, not yet seen in game) within 60 m. Cabin pops only in first person (third person: the near ones). Debug module
+  `cl_backfire_debug.lua`: `audio_engine_backfire_test [n]` (a burst on your car or the one you look at, only you hear it),
+  `audio_engine_backfire_overlay 1` (revs, pedal, aggression, last trigger and chance, burst, cooldown). The drive demo mirrors it
+  (`DRIVE=pops POPLOG=1`, reads the BACKFIRE table from cl_engine.lua; `BF_VARIANT=cabin|mid|far`). Not yet heard in game.
+  Lessons from the old pops (2026-11-27): bursts of single cracks 20-60 ms apart, random 0.03-0.35 s delays and a per-frame coast
+  chance "sounded like popcorn"; pops on the limiter's fuel cuts (~7 a second) were the "popcorn when revving"; a lift registered
+  only as "over 0.8 last frame, under 0.5 now" missed every lift over ~23 fps (the pedal falls ~0.12 a frame); chance 0.6 + 0.4 P
+  made the GTI (P 0.1) pop on most lifts, "acts like a pressure relief valve"; back on the throttle = the pedal, not the sound
+  throttle (still ~0.4 when a lift fires).
+  Upshift anti-lag (unchanged): the bank's bang files (the recorded anti-lag blat) play on EVERY flat-out upshift over 0.75 x redline
   of a car on `AudioEngine.CAR_ANTILAG` (sh_carlist, `config.antiLag`; 17 cars with dual-clutch / fast automated gearboxes: VW group DSG / S tronic,
   AMG, M DCT, Ferrari, PDK, the P1, the Gallardo Performante, the Furai; 2026-12-08, separate from the pops: on all 87 cars with pops it made
-  them sound alike, the user) (the user: "100% of the time", "slightly louder": full level, baked +1 dB), and dip the engine's loops `ANTILAG_DIP` 0.6 (-8 dB, 0.08 s + 0.17 s back: the ignition cut; without it the Furai's
-  were masked). Pops play at `POP_GAIN` 1 (was 0.7) and their headroom check allows pop peak + the engine's worst-case mixPeak
-  up to `POP_HEADROOM` 1.5 (was 0.98: the upshift anti-lag came out ~7 dB down). The first try (single-crack files in groups of
-  1-3, 20-60 ms apart) "sounded like popcorn" (the user). Not yet heard in game in this form.
+  them sound alike, the user) (the user: "100% of the time", "slightly louder": full level, baked +1 dB), pitch `ANTILAG_PITCH` 96-104%, and dip
+  the engine's loops `ANTILAG_DIP` 0.6 (-8 dB, 0.08 s + 0.17 s back: the ignition cut; without it the Furai's were masked). `playPop` (bangs
+  only now) never repeats one of the last two names (a repeat cuts the one still ringing). Pops and bangs play at `POP_GAIN` 1 (was 0.7);
+  their headroom check allows pop peak + the engine's worst-case mixPeak up to `POP_HEADROOM` 1.5 (was 0.98: the anti-lag came out ~7 dB
+  down); `popPeakLoad` decays at 0.06 s.
   `CAR_SUPERCHARGER[name]` = "sport" | "regular" | "heavy" (13 cars; heavy: trucks, none stock): the blower whine, locked to the revs
   (env loops `sc_<v>_<k>` in octave bands (cl_engine `SUPERCHARGER_BANDS`) 375..6000 rpm, cross-faded by rpm x scPitch so the pitch stays ~55-200%:
   one loop at rpm / 2800 played at 27% at idle, stepping 3.7% a whole-percent pitch step; level x `SC_VARIANTS[v].level` x (rpm/redline)^0.9,
@@ -74,7 +92,7 @@ What real engines and pops measure like against ours, and the targets for the ne
   + `<base>_*` variants), keeping names other vehicles share; `audio_engine_mutestock`. Also the TDM brake screech
   (Skid_* soundscripts `tdmcars_skid`/`_less`, global to all TDM cars; spiked rim scrape kept): `audio_engine_muteskid`.
   Sliding tyres scrape with their surface material's sound (PERP uses `glassbottle` on ~1/3 of scripts, rubber = `Dirt.Scrape`):
-  `audio_engine_mutetyrescrape` mutes `AudioEngine.TYRE_SCRAPE_SOUNDS` (global game soundscripts). Spawn-menu categories for testing: PERP cars, and PERP job vehicles (own script, skin via `PlayerSpawnedVehicle`;
+  `audio_engine_mutetyrescrape` mutes `AudioEngine.TYRE_SCRAPE_SOUNDS` (global game soundscripts). Spawn-menu categories for testing: PERP cars, and PERP job vehicles (the photo icons `materials/entities/perp_<carId>.png` via `IconOverride`; also the stand-alone "PERP Cars" tab / `audio_engine_spawnmenu` window, `lua/autorun/audio_engine_spawnmenu.lua`, grouped by brand, top speed or engine family, photo tiles, a model render for the work vehicles) (own script, skin via `PlayerSpawnedVehicle`;
   `AudioPerpScript` picks the fallback physics). Door soundscripts are never muted. `AudioEngine.PERP_SCRIPT_UNUSED`: model-less scripts ignored.
 - Emergency lights: `sh_police.lua` (`AudioEngine.POLICE_VEHICLES` = the 9 marked police job vehicles + fire (RAM SRT10, F350 Fire Rescue:
   its own roof lights are amber, so it gets a bar too, Defender, Fire Truck) and medical (RS4 Avant, Prius, Ambulance, F450 Ambulance)
@@ -380,7 +398,7 @@ What real engines and pops measure like against ours, and the targets for the ne
     on every load; a live proxy: the car's CAR_HANDLING entry, then HANDLING, read on every access; it copied the
     entry once, so cars spawned before a Lua refresh kept old values: the SLR's turn floor never arrived). Buttons are a number (1 W, 2 S, 4 A, 8 D, 16 Space; no bit lib).
     `audio_engine_drivemodel` (replicated, archived, default 1) is created here.
-  - `sv_handling.lua`: on spawn `AudioEngine.PrepareHandling` (before `captureBase`): PERP base physics from generated `sv_perp_physics.lua` onto
+  - `sv_handling.lua`: on spawn `AudioEngine.PrepareHandling` (before `captureBase`): body lean (`steadyRoll`, also in RebaseHandling, every car, model on or off; 2026-12-15, the user: cars leaned too much): each axle's anti-roll bar at least `HANDLING.antiRoll` 1 x its spring constant (PERP: all 380 axles had a weaker one, mostly 0; test_car 120 bar / 110 spring), debug-tunable, cars spawned after; not yet run in game. PERP base physics from generated `sv_perp_physics.lua` onto
     cars on `test_car.txt` (as ratios to test_car's values: keep the `TEST` table in step with the file), nothing else changed except, where
     the model runs (`steerForModel`, also in RebaseHandling; the drivemodel convar's change rebases every car), Source's steering: turnThrottleReduce 0
     and degreesFast = the model's grip-capped turn at `STEER_FIT_SPEED` = FastCarSpeed 35 mph (`Handling.TurnAngle`, ~7.5 deg; PERP ~11; fitted at 25 m/s, ~3 deg, Source held 3 deg from 35 mph where the model asks ~7 and cars under throttle hardly turned): both braked cars in a turn

@@ -91,6 +91,7 @@ EngineDebug.TUNABLES = {
 	{ "HANDLING", "separateSkin", 0, 20, 1, "Overlapping cars: box overlap left alone (inches)" },
 	{ "HANDLING", "separateRate", 0, 30, 1, "Overlapping cars: push per inch of overlap (per s)" },
 	{ "HANDLING", "separateMax", 0, 10, 1, "Overlapping cars: push at most (m/s)" },
+	{ "HANDLING", "antiRoll", 0, 5, 2, "Body lean: anti-roll bar at least x the spring (0 = script's; cars spawned after)" },
 }
 
 -- AudioEngine.HANDLING values tuned live, as text for Global2 audio_dbg_handling ("key=value,key=value")

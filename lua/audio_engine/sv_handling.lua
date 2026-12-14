@@ -229,6 +229,27 @@ local function steerForModel(vehicle, params)
 	return true
 end
 
+--[[
+	Body lean. Most PERP scripts have no anti-roll bar (stabilizerconstant 0): only the springs hold the
+	body up, and cars leaned far over in every turn (the user). Each axle's bar is raised to at least
+	HANDLING.antiRoll x its own spring constant (GetVehicleParams keeps both in the script's units), so a
+	soft car stays soft over bumps but rolls less; a script with a stiffer bar keeps its own. Every car,
+	model on or off. Changes `params` and returns true if it raised any bar.
+]]
+local function steadyRoll(params)
+	local share = AudioEngine.HANDLING.antiRoll or 0
+	if share <= 0 then return false end
+	local raised = false
+	for _, axle in ipairs(params.axles or {}) do
+		local spring, bar = axle.suspension_springConstant, axle.suspension_stabilizerConstant
+		if spring and bar and bar < spring * share then
+			axle.suspension_stabilizerConstant = spring * share
+			raised = true
+		end
+	end
+	return raised
+end
+
 function AudioEngine.PrepareHandling(vehicle)
 	if vehicle.audioPrepared then return end
 	vehicle.audioPrepared = true
@@ -254,7 +275,9 @@ function AudioEngine.PrepareHandling(vehicle)
 	end
 	-- the car's script handling: AudioEngine.RebaseHandling starts from it
 	vehicle.audioScriptParams = table.Copy(params)
-	if steerForModel(vehicle, params) then AudioEngine.SetParams(vehicle, params) end
+	local steered = steerForModel(vehicle, params)
+	local steadied = steadyRoll(params)
+	if steered or steadied then AudioEngine.SetParams(vehicle, params) end
 end
 
 --[[
@@ -268,6 +291,7 @@ function AudioEngine.RebaseHandling(vehicle, scriptParams)
 	if not savedParams then return false end
 	local params = table.Copy(savedParams)
 	steerForModel(vehicle, params)
+	steadyRoll(params)
 	vehicle.audioBase = params
 	if AudioEngine.RefreshCarStats then AudioEngine.RefreshCarStats(vehicle, params) end
 	if AudioEngine.ApplyPerformance then AudioEngine.ApplyPerformance(vehicle, AudioEngine.DecodeProfile(vehicle:GetNW2String("audio_prof", ""))) end
