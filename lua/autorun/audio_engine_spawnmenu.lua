@@ -1,5 +1,5 @@
 --[[
-	Audio Engine spawn menu: every "(Audio Engine)" vehicle spawn entry (sh_perp.lua's PERP cars and job
+	PERP Cars spawn menu tab: every "(Audio Engine)" vehicle spawn entry (sh_perp.lua's PERP cars and job
 	vehicles) grouped by brand, top speed or engine family. A tab in the sandbox spawn menu (Q) and a window,
 	`audio_engine_spawnmenu`. Stand-alone: nothing else refers to this file, delete it to drop the menu.
 	Top speeds are the base scripts' MaxSpeed, asked from the server (PERP's scripts may only be mounted there).
@@ -138,6 +138,7 @@ local function collectCars()
 				entryId = entryId,
 				name = entry.Name or carConfig.name,
 				model = entry.Model,
+				icon = entry.IconOverride, -- the car's photo (sh_perp.lua), nil for the work vehicles
 				skin = entry.AudioSkin or 0,
 				carName = carConfig.name,
 				presetId = carConfig.preset,
@@ -224,13 +225,7 @@ local function addTile(layout, car)
 	local tile = layout:Add("DPanel")
 	tile:SetSize(tileSize, tileSize + labelHeight)
 	tile:SetPaintBackground(false)
-	local icon = tile:Add("SpawnIcon")
-	icon:SetSize(tileSize, tileSize)
-	icon:Dock(TOP)
-	icon:SetModel(car.model, car.skin)
-	icon:SetTooltip(tooltipOf(car))
-	icon.DoClick = function() spawnCar(car) end
-	icon.OpenMenu = function()
+	local function openMenu()
 		local menu = DermaMenu()
 		menu:AddOption("Spawn", function() spawnCar(car) end):SetIcon("icon16/car.png")
 		menu:AddOption("Copy spawn command", function()
@@ -238,6 +233,26 @@ local function addTile(layout, car)
 		end):SetIcon("icon16/page_copy.png")
 		menu:Open()
 	end
+	local icon
+	if car.icon then
+		-- the car's photo (cropped from PERP's car site), outlined while hovered
+		icon = tile:Add("DImageButton")
+		icon:SetImage(car.icon)
+		icon.DoRightClick = openMenu
+		icon.PaintOver = function(panel, width, height)
+			if not panel:IsHovered() then return end
+			surface.SetDrawColor(255, 255, 255, 200)
+			surface.DrawOutlinedRect(0, 0, width, height, 2)
+		end
+	else
+		icon = tile:Add("SpawnIcon")
+		icon:SetModel(car.model, car.skin)
+		icon.OpenMenu = openMenu
+	end
+	icon:SetSize(tileSize, tileSize)
+	icon:Dock(TOP)
+	icon:SetTooltip(tooltipOf(car))
+	icon.DoClick = function() spawnCar(car) end
 	local label = tile:Add("DLabel")
 	label:Dock(FILL)
 	label:SetText(car.name)
@@ -266,7 +281,7 @@ local function fillBrowser(browser)
 		local empty = scroll:Add("DLabel")
 		empty:Dock(TOP)
 		empty:SetDark(true)
-		empty:SetText("No Audio Engine cars match.")
+		empty:SetText("No PERP cars match.")
 	end
 end
 
@@ -334,17 +349,17 @@ end
 concommand.Add("audio_engine_spawnmenu", function()
 	local frame = vgui.Create("DFrame")
 	frame:SetSize(math.Round(ScrW() * WINDOW_SHARE), math.Round(ScrH() * WINDOW_SHARE))
-	frame:SetTitle("Audio Engine cars")
+	frame:SetTitle("PERP Cars")
 	frame:SetSizable(true)
 	frame:Center()
 	frame:MakePopup()
 	local background = frame:Add("DPanel")
 	background:Dock(FILL)
 	createBrowser(background):Dock(FILL)
-end, nil, "Audio Engine cars grouped by brand, top speed or engine family")
+end, nil, "PERP cars grouped by brand, top speed or engine family")
 
 if spawnmenu and spawnmenu.AddCreationTab then
-	spawnmenu.AddCreationTab("Audio Engine cars", function()
+	spawnmenu.AddCreationTab("PERP Cars", function()
 		local background = vgui.Create("DPanel")
 		createBrowser(background):Dock(FILL)
 
