@@ -104,3 +104,24 @@ concommand.Add("audio_engine_lights", function(player, _, args)
 	end
 	AudioEngine.SetLights(vehicle, mode)
 end, nil, "Emergency lights of the car you're driving: no argument = next mode, 0 = off, 1 = CODE 2, 2 = CODE 3")
+
+-- Every player joining downloads the LED bar from this server (~3 MB: the model, its lens and flash
+-- materials, the LED and housing textures): without it a player saw no bar at all (the server spawns
+-- this model; a client that doesn't have it draws nothing), and those without PERP's workshop item
+-- (2897742669) were missing the housing materials. resource.AddFile on a model also sends its .vvd /
+-- .vtx / .phy; materials are added one by one (AddFile on a .vmt only adds its $basetexture).
+-- Needs sv_allowdownload 1 (the default) or the files on the sv_downloadurl host.
+if AudioEngine.LIGHTBAR_MODEL == AudioEngine.LIGHTBAR_LED_MODEL then
+	resource.AddFile(AudioEngine.LIGHTBAR_LED_MODEL)
+	local downloads = 0
+	for _, folder in ipairs({ "materials/police_lightbar/", "materials/models/jarheads/props/police_lightbar/" }) do
+		for _, fileName in ipairs(file.Find(folder .. "*", "GAME") or {}) do
+			local extension = string.GetExtensionFromFilename(fileName)
+			if extension == "vmt" or extension == "vtf" then
+				resource.AddSingleFile(folder .. fileName)
+				downloads = downloads + 1
+			end
+		end
+	end
+	MsgN("[Audio Engine] light bar: ", downloads, " material files + the model sent to joining players")
+end

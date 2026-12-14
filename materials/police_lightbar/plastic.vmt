@@ -1,0 +1,12 @@
+// The clear shell over the lenses (Plastic: it covers the lens band, a little outside the lenses). A
+// stand-in for the workshop item's VMT (see housing.vmt): mostly see-through and glossy, so the lit lenses
+// show through at full brightness. (Its texture is a 4x4 black at 75% alpha; used as the opacity it would
+// hide the lenses, which the original evidently doesn't.)
+"VertexlitGeneric"
+{
+	"$basetexture" "models/jarheads/props/police_lightbar/plastic"
+	"$translucent" "1"
+	"$alpha" "0.15"
+	"$envmap" "env_cubemap"
+	"$envmaptint" "[0.25 0.25 0.25]"
+}

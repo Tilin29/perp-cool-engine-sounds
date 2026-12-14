@@ -2,16 +2,18 @@
   Tester content pack: the files a player needs to join a server running this addon, as a .gma
   to drop into garrysmod/addons/ (or a plain folder).
 
-    node dev/package_testers.js [--with-sl65] [--folder] [--out <dir>] [--gmad <path to gmad.exe>]
+    node dev/package_testers.js [--folder] [--out <dir>] [--gmad <path to gmad.exe>]
 
   Players only need the content: the server sends all Lua itself (and the vehicle scripts are
   the server's alone). So the pack holds
     - sound/audio_engine/<folder>/ for every folder the bake manifest (lua/audio_engine/cl_baked.lua)
       names: an old bake's folder left on disk is not shipped (it's reported)
-    - models/ and materials/ (the LED light bar and its repaintable textures)
-    - with --with-sl65, the SL65 AMG RTU's model and materials (addons/sl65amg_rtu), for a test
-      server that runs that addon too
-  Nothing else: no lua/, scripts/, dev/ or notes.
+    - models/ and materials/ (the LED light bar: its model, lens / flash / housing materials and
+      textures; the server also sends these to every joining player, sv_police.lua)
+  Nothing else: no lua/, scripts/, dev/ or notes (the SL65 RTU addon isn't in it).
+  Before packing, every model in the pack is checked for missing textures: each material it names
+  (through its $cdmaterials folders) must be a VMT in the pack, and each texture those VMTs name a VTF
+  in the pack; anything missing stops the build (a player would see the purple checkerboard).
 
   Output: dist/audio_engine_tester_content.gma (dist/ is gitignored). --folder leaves the folder
   instead (dist/audio_engine_tester_content/: copy it into garrysmod/addons/ as is).
@@ -93,11 +95,61 @@ if (bakedFolders.size > 0) {
   process.exit(1)
 }
 const modelFiles = addTree(ADDON, 'models') + addTree(ADDON, 'materials')
-let sl65Files = 0
-if (flag('--with-sl65')) {
-  const sl65 = path.join(ADDON, 'addons', 'sl65amg_rtu')
-  sl65Files = addTree(sl65, 'models') + addTree(sl65, 'materials')
+
+// missing-texture check over the staged pack (see the header)
+function listFiles(directory, relative = '') {
+  const files = []
+  if (!fs.existsSync(directory)) return files
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const entryPath = relative ? relative + '/' + entry.name : entry.name
+    if (entry.isDirectory()) files.push(...listFiles(path.join(directory, entry.name), entryPath))
+    else files.push(entryPath)
+  }
+  return files
 }
+// the texture names and $cdmaterials folders in a .mdl (studiohdr_t, version 44-49)
+function modelMaterials(data) {
+  const text = (offset) => data.toString('latin1', offset, data.indexOf(0, offset))
+  const header = 4 + 4 + 4 + 64 + 4 + 72 + 4 + 8 * 5 + 4 + 4
+  const textureCount = data.readInt32LE(header), textureOffset = data.readInt32LE(header + 4)
+  const folderCount = data.readInt32LE(header + 8), folderOffset = data.readInt32LE(header + 12)
+  const textures = [], folders = []
+  for (let i = 0; i < textureCount; i++) {
+    const base = textureOffset + i * 64
+    textures.push(text(base + data.readInt32LE(base)))
+  }
+  for (let i = 0; i < folderCount; i++) folders.push(text(data.readInt32LE(folderOffset + i * 4)))
+  return { textures, folders }
+}
+const TEXTURE_PARAMETERS = /^\$(basetexture2?|bumpmap|normalmap|detail|envmapmask|phongexponenttexture|selfillummask|lightwarptexture|phongwarptexture|blendmodulatetexture)$/i
+const packed = new Set(listFiles(STAGING).map((name) => name.toLowerCase()))
+const normalise = (name) => name.replace(/\\/g, '/').replace(/\/+/g, '/').replace(/^\//, '').toLowerCase()
+const missing = []
+const checkedMaterials = new Set()
+for (const modelPath of [...packed].filter((name) => name.endsWith('.mdl'))) {
+  for (const companion of ['.vvd', '.dx90.vtx']) {
+    if (!packed.has(modelPath.replace(/\.mdl$/, companion))) missing.push(`${modelPath}: no ${companion} file`)
+  }
+  const { textures, folders } = modelMaterials(fs.readFileSync(path.join(STAGING, modelPath)))
+  for (const texture of new Set(textures)) {
+    const found = folders.map((folder) => normalise(`materials/${folder}/${texture}.vmt`)).find((name) => packed.has(name))
+    if (!found) { missing.push(`${modelPath}: material "${texture}" (looked in ${folders.map((folder) => normalise(folder)).join(', ')})`); continue }
+    checkedMaterials.add(found)
+  }
+}
+for (const materialPath of checkedMaterials) {
+  const material = fs.readFileSync(path.join(STAGING, materialPath), 'latin1').replace(/\/\/[^\n]*/g, '')
+  for (const match of material.matchAll(/"?(\$\w+)"?[ \t]+"?([^"\s]+)"?/g)) {
+    if (!TEXTURE_PARAMETERS.test(match[1])) continue
+    const texture = normalise(`materials/${match[2]}`).replace(/\.vtf$/, '') + '.vtf'
+    if (!packed.has(texture)) missing.push(`${materialPath}: ${match[1]} ${match[2]} (no ${texture})`)
+  }
+}
+if (missing.length > 0) {
+  console.error('missing textures (players would see the checkerboard):\n  ' + missing.join('\n  '))
+  process.exit(1)
+}
+console.log(`textures: every material and texture the pack's models use is in it (${checkedMaterials.size} materials checked)`)
 
 fs.writeFileSync(path.join(STAGING, 'addon.json'), JSON.stringify({
   title: 'Audio Engine - tester content',
@@ -106,7 +158,7 @@ fs.writeFileSync(path.join(STAGING, 'addon.json'), JSON.stringify({
   ignore: [],
 }, null, '\t') + '\n')
 
-console.log(`${soundFiles} sound files, ${modelFiles} light bar model / material files` + (flag('--with-sl65') ? `, ${sl65Files} SL65 RTU files` : '') +
+console.log(`${soundFiles} sound files, ${modelFiles} light bar model / material files` +
   ` (${(bytes / 1048576).toFixed(0)} MB; ${linked} hard-linked, ${copied} copied)`)
 
 if (flag('--folder')) {
