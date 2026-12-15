@@ -262,6 +262,11 @@ local GROUP_STOP_VOLUME, GROUP_STOP_HOLD = 0.004, 0.1
 local KEEPALIVE_SHARE = 0.002
 
 local function setGroup(car, groupKey, names, targetVolumes, pitch, deltaTime)
+	-- the debug module's layer solo (audio_engine_solo) scales a group's volumes; nil when it isn't loaded
+	local layerGain = AudioEngine.LayerGain and AudioEngine.LayerGain(groupKey) or 1
+	if layerGain ~= 1 then
+		for i = 1, #targetVolumes do targetVolumes[i] = targetVolumes[i] * layerGain end
+	end
 	local total = 0
 	for i = 1, #targetVolumes do total = total + targetVolumes[i] end
 	local currentVolumes = car.currentVolumes[groupKey]
@@ -841,6 +846,13 @@ local PASSBY_CURVE_SLOW, PASSBY_CURVE_FAST = 0.35, 0.7
 local PASSBY_SLOW, PASSBY_FAST, PASSBY_PEAK, PASSBY_LEAD = 5, 30, 0.95, 0.2
 local EXHAUST_FRONT_DB, EXHAUST_REAR_DB = 5, 3
 local CABIN_DB = 3
+-- the car you sit in at speed: the engine eases down from CABIN_QUIET_FROM to CABIN_QUIET_TO mph (smoothstep, by
+-- CABIN_QUIET_DB) and the wind comes up CABIN_WIND_DB (the user: at speed the engine should step back, the wind come in)
+local CABIN_QUIET_FROM, CABIN_QUIET_TO, CABIN_QUIET_DB, CABIN_WIND_DB = 60, 100, 4, 6
+-- in the car's third-person view (cl_camera) it keeps falling with speed instead: CHASE_QUIET_DB at CHASE_QUIET_TO mph,
+-- even in dB from CHASE_QUIET_FROM (the user: fast cars like the Furai too loud at speed, first person kept as it is)
+local CHASE_QUIET_FROM, CHASE_QUIET_TO, CHASE_QUIET_DB = 40, 140, 9
+local MS_PER_MPH = 0.44704
 local RUSH_FAR, RUSH_SLOW, RUSH_FAST, RUSH_ROAD, RUSH_WIND = 10 / 0.0254, 12, 40, 0.7, 1   -- inches; m/s; volumes
 local function proximityGain(car, listenerInside, noseDirection)
 	car.rushAmount = 0
@@ -981,7 +993,24 @@ local function updateSound(car, deltaTime)
 			car.backfireDuckAt = nil
 		end
 	end
-	local loopVolume = masterVolume * car.loopGain * car.neutralRevGain * (config.electric and AudioEngine.EV_VOLUME or 1) * antilagDip
+	-- sitting in it at speed the engine steps back: loops, limiter, turbo, blower, BOV. First person CABIN_QUIET_*,
+	-- the third-person view CHASE_QUIET_* (car.listenerInside covers both: the view entity is still the player)
+	local cabinQuietDb = 0
+	if car.listenerInside then
+		local speedMph = abs(car.speedAlongNose) / MS_PER_MPH
+		local seat = LocalPlayer():GetVehicle()
+		local thirdPerson = IsValid(seat) and seat.GetThirdPersonMode and seat:GetThirdPersonMode()
+		if thirdPerson then
+			local chaseShare = math.Clamp((speedMph - CHASE_QUIET_FROM) / (CHASE_QUIET_TO - CHASE_QUIET_FROM), 0, 1)
+			cabinQuietDb = CHASE_QUIET_DB * chaseShare
+		else
+			local cabinShare = math.Clamp((speedMph - CABIN_QUIET_FROM) / (CABIN_QUIET_TO - CABIN_QUIET_FROM), 0, 1)
+			cabinQuietDb = CABIN_QUIET_DB * cabinShare * cabinShare * (3 - 2 * cabinShare)
+		end
+	end
+	local cabinEngineGain = 10 ^ (-cabinQuietDb / 20)
+	local loopVolume = masterVolume * car.loopGain * car.neutralRevGain * (config.electric and AudioEngine.EV_VOLUME or 1)
+		* antilagDip * cabinEngineGain
 	local rpm = max(engineState.rpm, 50)
 	local layers = bank.layers
 	local bandCount = #layers
@@ -1024,6 +1053,7 @@ local function updateSound(car, deltaTime)
 		-- wind stays in the background: from 80 km/h, and well under the engine even flat out
 		-- (0.06 from 60 km/h roared over the engine on fast cars)
 		windVolume = windLevel * math.Clamp((speedKmh - 80) / 240, 0, 1) ^ 2 * 0.015
+		if car.listenerInside then windVolume = windVolume * 10 ^ (CABIN_WIND_DB / 20) end
 	end
 	-- each sound's real peak (measured when it was rendered); the on/off layers of a band
 	-- share their firing phase so they add directly, separate sounds add by power

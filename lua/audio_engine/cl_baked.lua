@@ -20,7 +20,7 @@ E.BAKED_ENV = {
 		evchime = 0.298066,
 		evhum = 0.256841,
 		evpowerup = 0.98,
-		road = 0.298855,
+		road = 0.314681,
 		sc_heavy_1 = 0.140719,
 		sc_heavy_1_off = 0.0666027,
 		sc_heavy_2 = 0.146252,
@@ -52,7 +52,7 @@ E.BAKED_ENV = {
 		sc_sport_5 = 0.205019,
 		sc_sport_5_off = 0.13951,
 		turbo = 0.074635,
-		wind = 0.23615,
+		wind = 0.331125,
 	},
 	sr = 22050,
 }
