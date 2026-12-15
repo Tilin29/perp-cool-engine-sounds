@@ -94,8 +94,15 @@ local function tierEntryId(entryId, entry, tier)
 	return tierId
 end
 
-local function canPaint(vehicle)
-	local entry = vehicle.VehicleTable
+-- the spawn entry a car came from: sandbox sets VehicleName (MakeVehicle), VehicleTable isn't there yet on spawn
+local function spawnEntryOf(vehicle)
+	if istable(vehicle.VehicleTable) then return vehicle.VehicleTable end
+	if isstring(vehicle.VehicleName) then return list.GetEntry("Vehicles", vehicle.VehicleName) end
+end
+
+-- job vehicles keep their livery skin: a finish (skin 0-7) would paint over it
+local function canPaint(vehicle, entry)
+	entry = entry or spawnEntryOf(vehicle)
 	if istable(entry) and SpawnMenu.IsJobEntry(entry) then return false end
 
 	return SpawnMenu.IsPaintableModel(vehicle:GetModel())
@@ -128,7 +135,7 @@ net.Receive(SpawnMenu.SPAWN_NET, function(_, requester)
 		return
 	end
 	local vehicle = Spawn_Vehicle(requester, spawnId)
-	if IsValid(vehicle) and canPaint(vehicle) then applyPaint(vehicle, paint) end
+	if IsValid(vehicle) and canPaint(vehicle, entry) then applyPaint(vehicle, paint) end
 end)
 
 -- the car the player sits in, else the one they look at; theirs (spawned or driven), or any for admins
