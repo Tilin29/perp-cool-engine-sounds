@@ -401,7 +401,10 @@ AudioEngine.BACKFIRE = {
 	liftFrom = 0.6, liftTo = 0.2, liftWindow = 0.15, liftFloor = 0.55,
 	upshiftChance = 0.8, upshiftFloor = 0.6, upshiftPedal = 0.8,
 	crackleRate = 0.5, crackleFloor = 0.45, cracklePedal = 0.05,   -- crackle: pops a second at redline x aggression
-	liftWeights = { 3, 3, 1.5, 0.5 }, upshiftWeights = { 1 }, crackleWeights = { 1 },
+	-- held on the limiter (pedal over limiterPedal, revs over limiterFloor x redline, the limiter cutting): limiterRate
+	-- bursts a second x aggression, at random, the cooldown between (2026-12-15, the user: an ignition-cut limiter bangs)
+	limiterRate = 1.5, limiterFloor = 0.95, limiterPedal = 0.8,
+	liftWeights = { 3, 3, 1.5, 0.5 }, upshiftWeights = { 1 }, crackleWeights = { 1 }, limiterWeights = { 3, 1.5, 0.5 },
 	firstDelay = { 0.02, 0.06 }, gap = { 0.13, 0.28 }, decayDb = { 1, 2 }, cooldown = { 0.4, 0.8 },
 	pitchSpread = 4, rpmPitch = 5, levelSpreadDb = 2,
 	gain = 1, cabinDb = -6, midFrom = 35, farFrom = 80, soundLevelBoost = 3, doppler = 0,
@@ -589,7 +592,7 @@ local function playBackfire(car, set, volume, level, rpmShare)
 	hook.Run("audio_engine/backfire", entity, level, position)
 end
 
--- a burst: kind "lift" / "upshift" / "crackle" / "test"
+-- a burst: kind "lift" / "upshift" / "crackle" / "limiter" / "test"
 local function startBackfireBurst(car, kind, count, now)
 	car.backfireBurst = { kind = kind, left = count, level = 1, nextAt = now + randomBetween(AudioEngine.BACKFIRE.firstDelay), started = now, count = count }
 end
@@ -627,9 +630,15 @@ local function updateBackfire(car, popVolume, deltaTime)
 		car.backfireBurst = nil
 		return
 	end
+	if burst and burst.kind == "limiter" and pedal < B.liftTo then
+		-- let go of the limiter: its burst ends with no cooldown, so the lift can start one of its own
+		car.backfireBurst, burst = nil, nil
+	end
 	if burst then
 		local testing = burst.kind == "test"
-		if not testing and ((burst.kind ~= "upshift" and pedal > B.liftFrom) or rpm < redline * B.crackleFloor) then
+		-- (an upshift's and a limiter burst run on with the pedal down; any other ends when it's pressed)
+		local pedalEnds = burst.kind ~= "upshift" and burst.kind ~= "limiter" and pedal > B.liftFrom
+		if not testing and (pedalEnds or rpm < redline * B.crackleFloor) then
 			car.backfireBurst, car.backfireReadyAt = nil, now + randomBetween(B.cooldown)
 		elseif now >= burst.nextAt then
 			playBackfire(car, set, popVolume, burst.level, rpm / redline)
@@ -666,6 +675,13 @@ local function updateBackfire(car, popVolume, deltaTime)
 		if math.random() < rate * deltaTime then
 			info.kind, info.chance, info.at = "crackle", rate, now
 			startBackfireBurst(car, "crackle", weightedCount(B.crackleWeights, #B.crackleWeights), now)
+		end
+	elseif pedal > B.limiterPedal and rpm > redline * B.limiterFloor and engineState.limiterHoldTimer > 0 then
+		local rate = B.limiterRate * aggression
+		info.limiterRate = rate
+		if math.random() < rate * deltaTime then
+			info.kind, info.chance, info.at = "limiter", rate, now
+			startBackfireBurst(car, "limiter", weightedCount(B.limiterWeights, #B.limiterWeights), now)
 		end
 	end
 end
