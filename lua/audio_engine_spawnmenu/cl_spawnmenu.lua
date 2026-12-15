@@ -13,7 +13,7 @@ local SpawnMenu = AudioEngine.SpawnMenu
 local CONVARS = {
 	group = CreateClientConVar("audio_engine_spawnmenu_group", "brand", true, false,
 		"PERP Cars spawn menu grouping: brand, speed or family"),
-	dark = CreateClientConVar("audio_engine_spawnmenu_dark", "0", true, false,
+	dark = CreateClientConVar("audio_engine_spawnmenu_dark", "1", true, false,
 		"PERP Cars spawn menu: 1 = dark mode", 0, 1),
 	tier = CreateClientConVar("audio_engine_spawnmenu_tier", "1", true, false,
 		"PERP Cars spawn menu: tier to spawn, 1 base, 2 upgrade 1, 3 upgrade 2", 1, #SpawnMenu.TIERS),
@@ -93,6 +93,8 @@ local LABEL_HEIGHT_SHARE = 0.22 -- of a tile
 local SIDE_SHARE = 0.2 -- of the menu's width
 local MIXER_SHARE = 0.26 -- of the screen height
 local CONTROL_SHARE = 0.026 -- of the screen height
+local HEADER_SHARE = 0.034 -- of the screen height
+local HEADER_STRIPE = 5 -- px
 local WINDOW_SHARE = 0.8 -- of the screen
 local SPACING = 4
 local CORNER = 4
@@ -116,9 +118,17 @@ local function readColor(text)
 		math.Clamp(tonumber(blue) or 0, 0, 255))
 end
 
+-- dark became the default after light: a light mode saved under the old default goes dark once
+local DARK_DEFAULT_COOKIE = "audio_engine_spawnmenu_dark_default"
+local forceDark = cookie.GetString(DARK_DEFAULT_COOKIE) == nil
+if forceDark then
+	cookie.Set(DARK_DEFAULT_COOKIE, "1")
+	RunConsoleCommand(CONVARS.dark:GetName(), "1")
+end
+
 -- the menu's own copy: a convar set with RunConsoleCommand only changes next frame
 local settings = {
-	dark = CONVARS.dark:GetBool(),
+	dark = forceDark or CONVARS.dark:GetBool(),
 	tier = math.Clamp(CONVARS.tier:GetInt(), 1, #SpawnMenu.TIERS),
 	paint = CONVARS.paint:GetBool(),
 	color = readColor(CONVARS.color:GetString()),
@@ -405,6 +415,43 @@ local function paintTierTag(car, width)
 		TEXT_ALIGN_CENTER)
 end
 
+local function headerHeight()
+	return math.max(26, math.Round(ScrH() * HEADER_SHARE))
+end
+
+-- an open / closed arrow, centred on x, y
+local function arrowPoints(x, y, size, expanded)
+	local half = size / 2
+	if expanded then
+		return {{x = x - half, y = y - half / 2}, {x = x + half, y = y - half / 2}, {x = x, y = y + half / 2}}
+	end
+
+	return {{x = x - half / 2, y = y - half}, {x = x + half / 2, y = y}, {x = x - half / 2, y = y + half}}
+end
+
+-- a group's header: accent stripe, arrow, bold title, the number of cars in a badge on the right
+local function paintGroupHeader(header, width, height, group, expanded)
+	local colors = theme()
+	local fill = header:IsHovered() and colors.hover or colors.header
+	draw.RoundedBox(CORNER, 0, 0, width, height, fill)
+	draw.RoundedBoxEx(CORNER, 0, 0, HEADER_STRIPE, height, colors.accent, true, false, true, false)
+	local arrowSize = math.Round(height * 0.32)
+	local arrowX = HEADER_STRIPE + SPACING * 2 + arrowSize / 2
+	draw.NoTexture()
+	surface.SetDrawColor(colors.text)
+	surface.DrawPoly(arrowPoints(arrowX, height / 2, arrowSize, expanded))
+	local titleX = arrowX + arrowSize / 2 + SPACING * 2
+	draw.SimpleText(group.label, TITLE_FONT, titleX, height / 2, colors.text, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+	local count = tostring(#group.cars)
+	surface.SetFont(SMALL_FONT)
+	local countWidth, countHeight = surface.GetTextSize(count)
+	local badgeWidth, badgeHeight = countWidth + SPACING * 4, countHeight + SPACING
+	local badgeX = width - badgeWidth - SPACING * 2
+	draw.RoundedBox(badgeHeight / 2, badgeX, (height - badgeHeight) / 2, badgeWidth, badgeHeight, colors.accent)
+	draw.SimpleText(count, SMALL_FONT, badgeX + badgeWidth / 2, height / 2, colors.accentText, TEXT_ALIGN_CENTER,
+		TEXT_ALIGN_CENTER)
+end
+
 local function openTileMenu(car)
 	local menu = DermaMenu()
 	menu:AddOption("Spawn", function() spawnCar(car) end):SetIcon("icon16/car.png")
@@ -464,14 +511,13 @@ local function fillCars(browser)
 		local category = scroll:Add("DCollapsibleCategory")
 		category:Dock(TOP)
 		category:DockMargin(0, 0, 0, SPACING)
-		category:SetLabel(string.format("%s (%d)", group.label, #group.cars))
+		category:SetLabel("")
+		category:SetHeaderHeight(headerHeight())
 		category.Paint = function(_, width, height)
 			draw.RoundedBox(CORNER, 0, 0, width, height, theme().panel)
 		end
-		category.Header:SetTextColor(theme().text)
-		category.Header:SetFont(SMALL_FONT)
-		category.Header.Paint = function(_, width, height)
-			draw.RoundedBox(CORNER, 0, 0, width, height, theme().header)
+		category.Header.Paint = function(panel, width, height)
+			paintGroupHeader(panel, width, height, group, category:GetExpanded())
 		end
 		local layout = vgui.Create("DIconLayout")
 		layout:SetSpaceX(SPACING)

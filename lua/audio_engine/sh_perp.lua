@@ -192,19 +192,21 @@ for _, job in ipairs(AudioEngine.JOB_VEHICLES or {}) do
 	if carConfig and carConfig.script == job[3] then jobOnlyCars[carConfig.name] = true end
 end
 
-local function addSpawnEntry(entryId, name, carConfig, perpScript, category, skin)
+local function addSpawnEntry(entryId, name, carConfig, perpScript, category, skin, noPhoto)
 	if not (carConfig.perp and perpScript and file.Exists(carConfig.model, "GAME")) then return end
 	local script, info = perpScript, "PERP handling"
 	if not file.Exists(script, "GAME") then
 		script, info = TEST_SCRIPT, "generic test handling with PERP's values (PERP's vehicle scripts aren't mounted)"
 		fallbackCount = fallbackCount + 1
 	end
-	-- spawn icon: the base car's photo from PERP's car site (materials/entities/perp_<carId>.png, cropped to the
-	-- car), so job vehicles show their car's too; the work vehicles have none (sandbox's default)
+	-- spawn icon: the car's photo from PERP's car site (materials/entities/perp_<carId>.png, cropped to the car);
+	-- job vehicles get none even where their car has one (the photo shows the civilian paint, not the livery),
+	-- nor do the work vehicles: sandbox's default, a model render in the PERP Cars tab
 	local icon = "entities/perp_" .. carConfig.carId .. ".png"
+	local hasPhoto = not noPhoto and file.Exists("materials/" .. icon, "GAME")
 	list.Set("Vehicles", entryId, {
 		Name = name,
-		IconOverride = file.Exists("materials/" .. icon, "GAME") and icon or nil,
+		IconOverride = hasPhoto and icon or nil,
 		Class = "prop_vehicle_jeep",
 		Category = category,
 		Author = "PERPHeads / TDM",
@@ -225,7 +227,7 @@ for _, job in ipairs(AudioEngine.JOB_VEHICLES or {}) do
 	local carConfig = carsByName[job[2]]
 	if carConfig then
 		addSpawnEntry("perp_job_" .. string.lower((job[1]:gsub("[^%w]+", "_"))), job[1], carConfig, job[3],
-			"PERP job vehicles (Audio Engine)", job[4])
+			"PERP job vehicles (Audio Engine)", job[4], true)
 	end
 end
 if fallbackCount > 0 then
@@ -234,7 +236,11 @@ end
 
 if SERVER then
 	hook.Add("PlayerSpawnedVehicle", "audio_engine_jobskin", function(spawner, vehicle)
+		-- VehicleTable isn't set yet when sandbox calls this: the entry by the name MakeVehicle stored
 		local vehicleTable = vehicle.VehicleTable
+		if not istable(vehicleTable) and isstring(vehicle.VehicleName) then
+			vehicleTable = list.GetEntry("Vehicles", vehicle.VehicleName)
+		end
 		if istable(vehicleTable) and vehicleTable.AudioSkin and vehicleTable.AudioSkin > 0 then vehicle:SetSkin(vehicleTable.AudioSkin) end
 	end)
 end
